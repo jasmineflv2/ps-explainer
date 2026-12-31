@@ -1,0 +1,230 @@
+# PowerShell 语法、运算符、特殊变量、通用参数的中文讲解
+
+operators:
+  '|':
+    label: 管道运算符
+    kind: pipe
+    desc: 把左边命令输出的“对象”一个个传给右边命令继续处理。这是 PowerShell 最核心的用法，传递的是带属性的对象而不只是纯文本。
+  ';':
+    label: 语句分隔符
+    kind: sep
+    desc: 把多条独立的命令写在同一行，从左到右依次执行（不管前一条成功与否）。
+  '&&':
+    label: 条件与（PS7+）
+    kind: sep
+    desc: 只有左边命令成功时才执行右边命令。注意：Windows PowerShell 5.1 不支持 &&！
+  '||':
+    label: 条件或（PS7+）
+    kind: sep
+    desc: 只有左边命令失败时才执行右边命令。注意：Windows PowerShell 5.1 不支持 ||！
+  '>':
+    label: 重定向（覆盖写入）
+    kind: redir
+    desc: 把命令的成功输出写入文件，如果文件已存在会被直接覆盖。相当于 Out-File。
+  '>>':
+    label: 重定向（追加写入）
+    kind: redir
+    desc: 把命令的成功输出追加到文件末尾，保留原有内容。
+  '2>':
+    label: 错误流重定向
+    kind: redir
+    desc: 把错误信息（流 2）输出到文件，比如 2>$null 用来隐藏报错。
+  '2>>':
+    label: 错误流追加重定向
+    kind: redir
+    desc: 把错误信息追加写入到文件末尾。
+  '2>&1':
+    label: 合并错误流到输出流
+    kind: redir
+    desc: 把错误信息（流 2）并入正常输出（流 1），方便一起保存到文件或通过管道传递。
+  '*>&1':
+    label: 合并所有输出流
+    kind: redir
+    desc: 把成功、错误、警告、详细、调试等所有流都合并到正常输出流。
+  '&':
+    label: 调用运算符（Call）
+    kind: syntax
+    desc: 执行后面的字符串、脚本块或带空格的程序路径，比如 & "C:\Program Files\app.exe"。
+  '.':
+    label: 点源运行（Dot-sourcing）
+    kind: syntax
+    desc: 当单独放在命令开头（. .\script.ps1）时，在当前作用域运行脚本，脚本里定义的函数和变量会保留下来。
+  '=':
+    label: 赋值运算符
+    kind: op
+    desc: 把右边的值存入左边的变量。
+  '+=':
+    label: 追加/累加赋值
+    kind: op
+    desc: 把右边的值加到变量上（可用于数字相加、字符串拼接或数组追加元素）。
+  '-=':
+    label: 减法赋值
+    kind: op
+    desc: 从变量中减去右边的值。
+  '-eq': { label: 等于（忽略大小写）, kind: op, desc: 判断两边是否相等（equal）。字符串默认不区分大小写，区分大小写用 -ceq。 }
+  '-ceq': { label: 等于（区分大小写）, kind: op, desc: 判断两边是否完全相等，字符串区分大小写。 }
+  '-ieq': { label: 等于（忽略大小写）, kind: op, desc: 显式不区分大小写的相等比较（与 -eq 行为相同）。 }
+  '-ne': { label: 不等于, kind: op, desc: 判断两边是否不相等（not equal）。区分大小写用 -cne。 }
+  '-cne': { label: 不等于（区分大小写）, kind: op, desc: 区分大小写的不等于比较。 }
+  '-gt': { label: 大于, kind: op, desc: 大于（greater than）。 }
+  '-ge': { label: 大于等于, kind: op, desc: 大于或等于（greater than or equal）。 }
+  '-lt': { label: 小于, kind: op, desc: 小于（less than）。 }
+  '-le': { label: 小于等于, kind: op, desc: 小于或等于（less than or equal）。 }
+  '-like': { label: 通配符匹配, kind: op, desc: '使用 * 和 ? 通配符匹配字符串（默认不区分大小写）。如 "abc.txt" -like "*.txt" 为 True。' }
+  '-clike': { label: 通配符匹配（区分大小写）, kind: op, desc: 区分大小写的通配符匹配。 }
+  '-notlike': { label: 通配符不匹配, kind: op, desc: 与 -like 相反，不匹配通配符时为 True。 }
+  '-match': { label: 正则匹配, kind: op, desc: 使用正则表达式匹配字符串（默认不区分大小写），匹配结果会存入自动变量 $Matches。 }
+  '-cmatch': { label: 正则匹配（区分大小写）, kind: op, desc: 区分大小写的正则表达式匹配。 }
+  '-notmatch': { label: 正则不匹配, kind: op, desc: 与 -match 相反，不匹配正则时为 True。 }
+  '-replace': { label: 正则替换, kind: op, desc: "使用正则替换字符串，写法：-replace '旧模式','新文本'。" }
+  '-split': { label: 拆分字符串, kind: op, desc: 按分隔符（支持正则）把字符串拆分成数组。 }
+  '-join': { label: 合并字符串, kind: op, desc: 用指定分隔符把数组合并成一个字符串。 }
+  '-in': { label: 在集合中, kind: op, desc: "判断左边的值是否存在于右边的数组/集合中（如 $x -in 'a','b'）。" }
+  '-notin': { label: 不在集合中, kind: op, desc: 判断左边的值是否不在右边的集合中。 }
+  '-contains': { label: 集合包含, kind: op, desc: 判断左边的数组是否包含右边的元素（注意顺序与 -in 相反！不用于子串判断）。 }
+  '-notcontains': { label: 集合不包含, kind: op, desc: 判断左边的数组是否不包含右边的元素。 }
+  '-and': { label: 逻辑与, kind: op, desc: 两边条件都为 True 时结果才为 True。 }
+  '-or': { label: 逻辑或, kind: op, desc: 两边条件任意一个为 True 时结果就为 True。 }
+  '-not': { label: 逻辑非, kind: op, desc: 对后面的条件取反（也可以写成 !）。 }
+  '-is': { label: 类型判断, kind: op, desc: '判断左边对象是否属于右边的类型（如 $x -is [int]）。' }
+  '-isnot': { label: 非该类型, kind: op, desc: 判断左边对象是否不属于右边的类型。 }
+  '-as': { label: 安全类型转换, kind: op, desc: 尝试转换类型，失败时返回 $null 而不报错。 }
+  '-f': { label: 字符串格式化, kind: op, desc: '类似 C# String.Format，如 "{0:N2}" -f 3.14159。' }
+  '-band': { label: 按位与, kind: op, desc: 对数字进行按位 AND 运算。 }
+  '-bor': { label: 按位或, kind: op, desc: 对数字进行按位 OR 运算。 }
+
+variables:
+  '$_':
+    label: 当前管道对象
+    desc: 在 Where-Object / ForEach-Object 的脚本块 {} 中，$_ 代表当前正从管道流过来的那一个对象。比如 $_.Name 表示它的 Name 属性。
+  '$PSItem':
+    label: 当前管道对象（同 $_）
+    desc: $_ 的完整可读别名，含义完全一样，在脚本里更便于阅读。
+  '$null':
+    label: 空值
+    desc: 代表“什么都没有”。常用来丢弃不需要的输出（如 Out-Null 或 > $null）或判断变量是否为空。
+  '$true':
+    label: 布尔真
+    desc: 布尔值 True。
+  '$false':
+    label: 布尔假
+    desc: 布尔值 False。
+  '$PWD':
+    label: 当前工作目录
+    desc: PathInfo 对象，表示你当前所在的文件夹路径。
+  '$HOME':
+    label: 用户主目录
+    desc: 当前用户的主目录路径，例如 C:\Users\你的用户名。
+  '$Error':
+    label: 错误历史数组
+    desc: 保存当前会话中发生过的所有错误，$Error[0] 是最近一次报错。
+  '$LASTEXITCODE':
+    label: 上一条外部程序的退出码
+    desc: 保存上一个外部程序（如 git、python、robocopy）返回的数字退出码，通常 0 表示成功。
+  '$?':
+    label: 上一条命令是否成功
+    desc: 布尔值，上一条命令执行成功时为 True，出错为 False。
+  '$PSVersionTable':
+    label: PowerShell 版本信息
+    desc: 包含 PowerShell 版本号、Edition（Desktop=5.1 / Core=7+）等信息的哈希表。
+  '$Matches':
+    label: 正则匹配结果
+    desc: 使用 -match 后自动填入，$Matches[0] 是整个匹配到的文本。
+  '$PID':
+    label: 当前进程 ID
+    desc: 当前 PowerShell 窗口自身的进程编号。
+  '$PROFILE':
+    label: 启动配置文件路径
+    desc: 每次打开 PowerShell 时会自动执行的个人配置脚本路径。
+  '$PSScriptRoot':
+    label: 当前脚本所在目录
+    desc: 在 .ps1 脚本中使用，表示脚本文件自身所在的文件夹路径。
+  '$args':
+    label: 未命名参数数组
+    desc: 函数或脚本收到的所有未绑定到具名参数的值。
+  '$input':
+    label: 管道输入枚举器
+    desc: 在函数或脚本块中访问所有通过管道传入的对象。
+  '$ErrorActionPreference':
+    label: 全局错误处理策略
+    desc: 控制遇到非终止错误时的行为，常见值 Continue / Stop / SilentlyContinue / Ignore。
+  '$ProgressPreference':
+    label: 进度条显示策略
+    desc: 设为 SilentlyContinue 可关闭进度条（在 5.1 中能大幅加快 Invoke-WebRequest 下载速度！）。
+
+special:
+  env:
+    label: 环境变量
+    desc: '$env:变量名 用于读写系统环境变量，比如 $env:PATH、$env:USERPROFILE、$env:TEMP。直接赋值只影响当前 PowerShell 窗口，关闭后恢复。'
+  scriptblock:
+    label: 脚本块 { ... }
+    desc: 用花括号包起来的一段延迟执行代码，常传给 Where-Object、ForEach-Object 或 Invoke-Command，在需要时才会被执行。
+  hashtable:
+    label: 哈希表 @{ 键 = 值 }
+    desc: 键值对集合（类似字典/JSON 对象），常用来构建参数（splatting）或 Select-Object 的计算属性 @{Name='...';Expression={...}}。
+  subexpr:
+    label: 子表达式 $( ... )
+    desc: 先执行括号里的命令得到结果，再把结果当成一个值传给外层（也常用来在双引号字符串里插入属性，如 "$($item.Name)"）。
+  arrayexpr:
+    label: 数组子表达式 @( ... )
+    desc: 把括号里的结果强制包装成数组（即使只有 0 个或 1 个元素，也能保证有 .Count 等数组行为）。
+  parens:
+    label: 分组括号 ( ... )
+    desc: 先计算括号里的命令/表达式，再把返回值交给外层命令或运算符。
+  splatting:
+    label: 参数展开（Splatting）@var
+    desc: 把哈希表或数组里的键值自动展开为命令的参数，写法更整洁。
+  typecast:
+    label: 类型标记 / 静态类 [Type]
+    desc: 用来指定或转换数据类型（如 [int]"42"），或者调用 .NET 静态成员（如 [System.IO.Path]::Combine(...)）。
+  comment:
+    label: 注释
+    desc: '以 # 开头到行尾的内容是注释，不会被 PowerShell 执行。'
+  string_single:
+    label: 单引号字符串（原样文本）
+    desc: 单引号里的内容按字面原样处理，里面的 $变量 不会被展开。
+  string_double:
+    label: 双引号字符串（可插值）
+    desc: 双引号里的 $变量 和 $(表达式) 会被自动替换成实际值。
+  backtick_escape:
+    label: 反引号转义
+    desc: PowerShell 的转义符是反引号 `（不是反斜杠 \），例如 `n 换行、`t 制表符、行尾 ` 表示续行。
+
+# 所有 cmdlet 通用的 CommonParameters（不会重复出现在每个命令自己的 params 中）
+common_params:
+  ErrorAction:
+    aliases: [ea]
+    zh: 遇到非终止错误时的处理方式：Continue（默认，报错继续）、Stop（当异常停止）、SilentlyContinue（静默跳过不报错）、Ignore（完全忽略）、Inquire（询问）。
+  WarningAction:
+    aliases: [wa]
+    zh: 遇到警告时的处理方式。
+  InformationAction:
+    aliases: [infa]
+    zh: 如何处理 Write-Information 输出。
+  Verbose:
+    aliases: [vb]
+    zh: 显示更详细的执行过程信息（开关参数）。
+  Debug:
+    aliases: [db]
+    zh: 显示调试信息并可能暂停执行（开关参数）。
+  ErrorVariable:
+    aliases: [ev]
+    zh: 把错误信息同时存入指定的变量中。
+  OutVariable:
+    aliases: [ov]
+    zh: 把正常输出同时存入指定的变量中。
+  OutBuffer:
+    aliases: [ob]
+    zh: 控制向下游管道发送对象前缓冲多少个对象。
+  PipelineVariable:
+    aliases: [pv]
+    zh: 把当前管道对象存到一个具名变量里，供后面的管道段引用。
+  WhatIf:
+    aliases: [wi]
+    zh: 【安全演练】只打印将会发生什么，不真正修改任何东西！强烈推荐在危险命令前先加 -WhatIf 试跑。
+  Confirm:
+    aliases: [cf]
+    zh: 执行每一步修改前弹窗/提示确认（也可以写 -Confirm:$false 跳过确认，需谨慎！）。
+  UseBasicParsing:
+    aliases: []
+    zh: 不依赖 IE 引擎解析网页（Windows PowerShell 5.1 用 Invoke-WebRequest 时常用）。

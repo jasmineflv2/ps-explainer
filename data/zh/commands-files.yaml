@@ -1,0 +1,531 @@
+Get-ChildItem:
+  category: 文件与目录
+  level: safe
+  summary: 列出文件夹里的文件和子文件夹（相当于 cmd 的 dir、Linux 的 ls）。
+  detail: |
+    PowerShell 中最常用的查看命令之一，不仅能列文件，还能列注册表项（HKLM:\）和证书存储等。
+    注意它返回的是 FileInfo / DirectoryInfo 对象，可以直接接管道给 Where-Object 或 Sort-Object 按大小、时间筛选排序。
+  params:
+    Path: 要查看的目录或路径（可省略，默认当前目录），支持通配符如 *.log。
+    LiteralPath: 按字面路径查找，不把 [] 等字符当通配符（路径含方括号时必用）。
+    Filter: 交给文件系统过滤的模式（如 *.txt），通常比 -Include 更快。
+    Include: 只包含匹配的项（注意：若没有 -Recurse，-Path 末尾要加 \* 才会生效）。
+    Exclude: 排除匹配的项。
+    Recurse: 递归查找所有子文件夹里的内容。
+    Depth: 配合 -Recurse 使用，限制最多往下查几层目录。
+    Force: 显示隐藏文件和系统文件。
+    File: 只列出文件（不含文件夹）。
+    Directory: 只列出文件夹（不含文件）。
+    Name: 只输出文件/文件夹的名字字符串，不显示详细列。
+  examples:
+    - code: Get-ChildItem -Path C:\Logs -Filter *.log -Recurse
+      zh: 递归查找 C:\Logs 目录下所有 .log 文件
+    - code: ls -File | Sort-Object Length -Descending | Select-Object -First 10 Name, Length
+      zh: 列出当前目录最大的 10 个文件（ls 是 Get-ChildItem 的别名）
+    - code: Get-ChildItem -Force
+      zh: 查看当前目录下的所有文件，包括隐藏文件
+  notes:
+    - '易错点：使用 -Include *.txt 时，如果没加 -Recurse，-Path 必须写成 C:\Dir\*（末尾带星号），否则可能什么都不输出。'
+    - 在 PowerShell 5.1 中默认别名有 dir、ls、gci。
+  related: [Get-Item, Set-Location, Test-Path, Remove-Item]
+
+Get-Item:
+  category: 文件与目录
+  level: safe
+  summary: 获取指定文件、文件夹或注册表项本身的对象信息（不展开里面内容）。
+  detail: |
+    和 Get-ChildItem（列出里面有什么）不同，Get-Item 只返回目标本身，常用来读取文件大小、修改时间、版本信息或检查注册表项。
+  params:
+    Path: 目标路径，支持通配符。
+    LiteralPath: 字面路径，不解析通配符。
+    Force: 允许获取隐藏或系统属性的项目。
+  examples:
+    - code: (Get-Item .\app.exe).Length
+      zh: 获取 app.exe 的文件大小（字节数）
+    - code: Get-Item HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion
+      zh: 获取指定注册表项对象
+  notes:
+    - 想读取注册表项里面的具体键值，需要用 Get-ItemProperty。
+  related: [Get-ChildItem, Get-ItemProperty, Test-Path]
+
+New-Item:
+  category: 文件与目录
+  level: modify
+  summary: 新建文件、文件夹、符号链接或注册表项（别名 ni、mkdir、md）。
+  detail: |
+    这是一个通用创建命令，靠 -ItemType 决定你要建什么（Directory 文件夹、File 文件、SymbolicLink 符号链接等）。
+    平时常用的 mkdir 其实是内置函数，内部就是调用 New-Item -ItemType Directory。
+  params:
+    Path: 要创建的目标路径。
+    Name: 要创建的新项名称（可与 -Path 配合使用）。
+    ItemType: 创建类型：Directory（文件夹）、File（文件）、SymbolicLink（符号链接）等。
+    Value: 创建文件或注册表项时顺便写入的初始内容。
+    Force: 目标已存在时允许覆盖，且会自动创建缺失的父级目录。
+  examples:
+    - code: New-Item -ItemType Directory -Path .\logs -Force
+      zh: 创建 logs 文件夹（如果已存在也不报错）
+    - code: New-Item -ItemType File -Path .\config.json -Value '{}'
+      zh: 新建一个内容为 {} 的 config.json 文件
+  notes:
+    - '警示：对已存在的文件加上 -Force 会把原文件内容清空重写，使用前注意确认。'
+    - 在 Windows 5.1 上创建符号链接通常需要管理员权限或开启开发者模式。
+  related: [Remove-Item, Set-Content, Copy-Item]
+
+Remove-Item:
+  category: 文件与目录
+  level: modify
+  summary: 删除文件、文件夹或注册表项（别名 rm、del、erase、ri、rd、rmdir）。
+  detail: |
+    注意：PowerShell 的 Remove-Item 是直接永久删除，不会把文件丢进回收站！
+    删除非空文件夹时需要加 -Recurse，遇到只读或隐藏文件时需要加 -Force。
+  params:
+    Path: 要删除的路径，支持通配符。
+    LiteralPath: 按字面路径删除，避免路径含 [] 时匹配出错。
+    Recurse: 递归删除文件夹内的全部子目录和文件（高危！）。
+    Force: 强制删除只读、隐藏或系统文件（配合 -Recurse 时极危！）。
+    Include: 仅删除匹配模式的项目。
+    Exclude: 排除不删除的项目。
+  examples:
+    - code: Remove-Item .\temp.log
+      zh: 删除单个文件 temp.log
+    - code: Remove-Item .\build -Recurse -Force -WhatIf
+      zh: 预览强制递归删除 build 目录会影响哪些文件（加 -WhatIf 安全演练）
+    - code: Get-ChildItem .\logs -Filter *.tmp | Remove-Item
+      zh: 通过管道批量删除所有 .tmp 临时文件
+  notes:
+    - '高危警告：Remove-Item -Recurse -Force 会直接永久删除整个目录树，不进回收站且难以恢复！'
+    - 强烈建议在执行批量或递归删除前先加 -WhatIf 预览结果。
+    - 绝对不要对包含变量的路径直接盲跑 -Recurse -Force（万一变量为空或出错，后果严重）。
+  related: [Get-ChildItem, Clear-Content, New-Item]
+
+Copy-Item:
+  category: 文件与目录
+  level: modify
+  summary: 复制文件、文件夹或注册表项（别名 cp、copy、cpi）。
+  detail: |
+    默认会覆盖同名文件但不复制子文件夹内容。如果要完整复制整个目录树，必须加上 -Recurse。
+  params:
+    Path: 源路径。
+    LiteralPath: 源字面路径。
+    Destination: 目标路径。
+    Recurse: 递归复制所有子目录和文件。
+    Force: 允许覆盖只读文件或复制隐藏文件。
+    Container: 保留目录结构（默认开启）。
+    Filter: 文件系统筛选模式。
+  examples:
+    - code: Copy-Item .\config.json .\config.json.bak
+      zh: 复制文件做备份
+    - code: Copy-Item -Path .\src -Destination D:\Backup\src -Recurse -Force
+      zh: 递归复制整个 src 目录到 D:\Backup\src，并覆盖只读文件
+  notes:
+    - 大目录增量同步或镜像复制推荐用 robocopy（更快、支持断点续传）。
+    - 复制目录时如果目标目录已存在，行为是把源文件夹放到目标里面变成 Destination\src。
+  related: [Move-Item, Rename-Item, New-Item]
+
+Move-Item:
+  category: 文件与目录
+  level: modify
+  summary: 移动文件、文件夹或重命名（别名 mv、move、mi）。
+  detail: |
+    在同一盘符下移动几乎是瞬间完成的；跨盘符移动相当于复制后删除源文件。
+  params:
+    Path: 源路径。
+    LiteralPath: 源字面路径。
+    Destination: 目标路径。
+    Force: 覆盖已存在的目标文件或移动只读/隐藏文件。
+  examples:
+    - code: Move-Item .\report.pdf D:\Archive\
+      zh: 把 report.pdf 移动到 D:\Archive\ 目录下
+    - code: Move-Item .\*.jpg .\images\
+      zh: 把当前目录所有 jpg 图片移到 images 文件夹
+  notes:
+    - 跨盘符移动大文件夹时中断可能导致部分文件已移走、部分还在原处，重要数据建议先 Copy 再删。
+  related: [Copy-Item, Rename-Item, Remove-Item]
+
+Rename-Item:
+  category: 文件与目录
+  level: modify
+  summary: 重命名文件、文件夹或注册表项（别名 ren、rni）。
+  detail: |
+    与 Move-Item 不同，Rename-Item 只负责改名，不能把文件移到别的文件夹。配合管道和 -replace 可以非常方便地批量改名。
+  params:
+    Path: 原文件或文件夹路径。
+    LiteralPath: 原字面路径。
+    NewName: 新名称（只能是文件名，不能带路径）。
+    Force: 允许重命名隐藏或只读文件。
+  examples:
+    - code: Rename-Item .\old.txt new.txt
+      zh: 把 old.txt 改名为 new.txt
+    - code: Get-ChildItem *.txt | Rename-Item -NewName { $_.Name -replace '\.txt$','.md' }
+      zh: 把当前目录所有 .txt 文件批量改后缀为 .md
+  notes:
+    - -NewName 不能包含文件夹路径（要移到别的目录请用 Move-Item）。
+  related: [Move-Item, Get-ChildItem]
+
+Set-Location:
+  category: 文件与目录
+  level: safe
+  summary: 切换当前工作目录（别名 cd、chdir、sl）。
+  detail: |
+    不仅能切换到硬盘路径，还能切换进注册表路径（cd HKLM:\SOFTWARE）或环境变量空间（cd Env:\）。
+  params:
+    Path: 目标路径（可以是相对路径、盘符路径或 Provider 路径）。
+    LiteralPath: 字面路径（路径含 [] 时使用）。
+    PassThru: 切换后顺便把新的位置对象输出出来。
+  examples:
+    - code: Set-Location D:\Projects
+      zh: 切换到 D:\Projects 目录
+    - code: cd ..
+      zh: 返回上一级目录
+    - code: cd HKCU:\Software
+      zh: 进入当前用户注册表位置（之后可用 ls 查看）
+  notes:
+    - PowerShell 的 cd 不会像 cmd 那样需要 /d 参数才能跨盘符切换，直接 cd D:\ 即可。
+  related: [Get-Location, Push-Location, Pop-Location]
+
+Get-Location:
+  category: 文件与目录
+  level: safe
+  summary: 显示当前所在的工作目录路径（别名 pwd、gl）。
+  detail: |
+    返回一个 PathInfo 对象，在需要当前路径字符串时可以用 (Get-Location).Path 或直接用自动变量 $PWD。
+  params:
+    PSProvider: 查看指定 Provider 的当前位置。
+    StackName: 查看指定位置栈的当前目录。
+  examples:
+    - code: Get-Location
+      zh: 查看当前工作目录
+  related: [Set-Location, Push-Location, Pop-Location]
+
+Push-Location:
+  category: 文件与目录
+  level: safe
+  summary: 记住当前目录并切换到新目录，之后可用 Pop-Location 一键跳回（别名 pushd）。
+  detail: |
+    适合在脚本里临时去别的目录干点活，干完再跳回原来位置，不用手动记路径。
+  params:
+    Path: 要跳转的新目录路径。
+    LiteralPath: 字面路径。
+  examples:
+    - code: Push-Location .\sub; ls; Pop-Location
+      zh: 临时进入 sub 目录查看文件，然后立刻回到原目录
+  related: [Pop-Location, Set-Location, Get-Location]
+
+Pop-Location:
+  category: 文件与目录
+  level: safe
+  summary: 回到上一次 Push-Location 之前所在的目录（别名 popd）。
+  detail: |
+    和 Push-Location 成对使用，从目录栈里弹出并切回最近保存的位置。
+  params:
+    StackName: 指定位置栈名称。
+  examples:
+    - code: Pop-Location
+      zh: 跳回上一个 Push-Location 保存的目录
+  related: [Push-Location, Set-Location]
+
+Test-Path:
+  category: 文件与目录
+  level: safe
+  summary: 检查文件、文件夹或注册表路径是否存在，返回 True 或 False。
+  detail: |
+    AI 生成的脚本里最常见的“防御性检查”命令，在读取或删除前先判断一下路径存不存在。
+  params:
+    Path: 要检查的路径（支持通配符）。
+    LiteralPath: 按字面路径检查。
+    PathType: 限制类型：Any（默认）、Leaf（必须是文件）、Container（必须是文件夹）。
+  examples:
+    - code: Test-Path C:\Windows\System32\notepad.exe
+      zh: 检查记事本程序是否存在
+    - code: Test-Path .\logs -PathType Container
+      zh: 检查 logs 是否存在且是一个文件夹
+  related: [Resolve-Path, Get-Item, New-Item]
+
+Resolve-Path:
+  category: 文件与目录
+  level: safe
+  summary: 解析相对路径或通配符，返回真实存在的完整路径（别名 rvpa）。
+  detail: |
+    用来把 .\..\foo.txt 这类相对路径展开成绝对路径；如果目标不存在会报错。
+  params:
+    Path: 要解析的路径（可含通配符）。
+    LiteralPath: 字面路径。
+    Relative: 返回相对于当前目录的相对路径。
+  examples:
+    - code: Resolve-Path .\config.json
+      zh: 输出 config.json 的完整绝对路径
+  related: [Test-Path, Join-Path, Split-Path]
+
+Join-Path:
+  category: 文件与目录
+  level: safe
+  summary: 安全地把文件夹路径和子路径拼接在一起（自动处理反斜杠）。
+  detail: |
+    写脚本时比手动拼字符串 "$dir\$file" 更稳妥，不会出现双斜杠或漏斜杠。
+  params:
+    Path: 父路径。
+    ChildPath: 子路径或文件名。
+    Resolve: 顺便解析出真实路径（路径不存在会报错）。
+  examples:
+    - code: Join-Path $env:USERPROFILE 'Desktop\test.txt'
+      zh: 把用户主目录和 Desktop\test.txt 拼成完整路径
+  notes:
+    - PowerShell 5.1 的 Join-Path 一次只能拼两段；PowerShell 7 起支持 -AdditionalChildPath 一次拼多段。
+  related: [Split-Path, Resolve-Path]
+
+Split-Path:
+  category: 文件与目录
+  level: safe
+  summary: 拆分路径字符串，取出父目录、文件名、盘符或扩展名等部分。
+  detail: |
+    不用自己写字符串切割，就能快速拿到文件所在文件夹或纯文件名。
+  params:
+    Path: 要拆分的路径。
+    Parent: 返回父目录部分（默认行为）。
+    Leaf: 只返回最后一段（文件名或最底层文件夹名）。
+    Qualifier: 只返回盘符/限定符（如 C:\）。
+    NoQualifier: 去掉盘符后的路径。
+    Resolve: 解析为真实路径。
+  examples:
+    - code: Split-Path 'C:\Logs\app.log' -Parent
+      zh: 返回父目录 C:\Logs
+    - code: Split-Path 'C:\Logs\app.log' -Leaf
+      zh: 返回文件名 app.log
+  notes:
+    - -Extension 参数是 PowerShell 7 才新增的；在 5.1 中取扩展名可用 [System.IO.Path]::GetExtension($p)。
+  related: [Join-Path, Resolve-Path]
+
+Get-Content:
+  category: 文件内容
+  level: safe
+  summary: 读取文本文件内容（别名 cat、gc、type）。
+  detail: |
+    默认按“每一行是一个字符串元素”的数组返回；读大文件或 JSON 时，建议加 -Raw 一次性读成一个完整字符串，或用 -TotalCount / -Tail 只读头尾几行。
+  params:
+    Path: 要读取的文件路径。
+    LiteralPath: 字面路径。
+    Raw: 一次性把整个文件读成单个字符串（解析 JSON 常用）。
+    TotalCount: 只读取开头的 N 行（别名 -Head、-First）。
+    Tail: 只读取末尾的 N 行（查看日志常用）。
+    Wait: 类似 Linux 的 tail -f，持续监视并输出新追加的行（Ctrl+C 停止）。
+    Encoding: 指定文件编码（如 UTF8、ASCII、Unicode 等）。
+  examples:
+    - code: Get-Content .\app.log -Tail 50 -Wait
+      zh: 查看日志最后 50 行，并持续实时刷新新增内容
+    - code: Get-Content .\config.json -Raw | ConvertFrom-Json
+      zh: 完整读取 JSON 文件并解析成 PowerShell 对象
+  notes:
+    - 在 Windows PowerShell 5.1 中读取无 BOM 的 UTF-8 中文文件可能会乱码，建议显式加上 -Encoding UTF8（PowerShell 7 已默认 UTF-8）。
+    - -Head 是 -TotalCount 的别名。
+  related: [Set-Content, Add-Content, Select-String, Out-File]
+
+Set-Content:
+  category: 文件内容
+  level: modify
+  summary: 把内容覆盖写入文件（别名 sc）。
+  detail: |
+    如果文件已存在会被完全清空重写；如果文件不存在会自动创建。
+  params:
+    Path: 目标文件路径。
+    LiteralPath: 字面路径。
+    Value: 要写入的内容。
+    Encoding: 指定字符编码（5.1 中默认是系统 ANSI/Default 编码，写中文推荐显式指定 -Encoding UTF8）。
+    NoNewline: 末尾不自动追加换行符。
+    Force: 允许覆盖只读文件。
+  examples:
+    - code: Set-Content -Path .\hello.txt -Value '你好 PowerShell' -Encoding UTF8
+      zh: 以 UTF-8 编码写入文本（覆盖原内容）
+  notes:
+    - '大坑提醒：在 Windows PowerShell 5.1 中，sc 是 Set-Content 的别名，不是服务管理程序 sc.exe！'
+    - 在 5.1 中 -Encoding UTF8 会带 BOM，若目标程序不接受 BOM，需要用 .NET 方式写入。PowerShell 7 默认为无 BOM 的 UTF-8。
+  related: [Add-Content, Get-Content, Out-File, Clear-Content]
+
+Add-Content:
+  category: 文件内容
+  level: modify
+  summary: 在文件末尾追加内容，保留原有内容（别名 ac）。
+  detail: |
+    适合往日志文件或配置文件末尾不断追加新行；文件不存在时会自动创建。
+  params:
+    Path: 目标文件路径。
+    Value: 要追加的文本或对象内容。
+    Encoding: 指定编码（中文建议 -Encoding UTF8）。
+    NoNewline: 不自动换行。
+  examples:
+    - code: Add-Content -Path .\run.log -Value "$(Get-Date) 任务完成" -Encoding UTF8
+      zh: 往 run.log 末尾追加一行带时间戳的记录
+  related: [Set-Content, Get-Content, Out-File]
+
+Clear-Content:
+  category: 文件内容
+  level: modify
+  summary: 清空文件内容，但保留文件本身（别名 clc）。
+  detail: |
+    常用来清空巨大的日志文件而不删除它（保持文件权限或占用状态不变）。
+  params:
+    Path: 目标文件路径。
+    LiteralPath: 字面路径。
+    Force: 强制清空只读文件。
+  examples:
+    - code: Clear-Content .\app.log
+      zh: 把 app.log 清空成 0 字节，但文件本身还在
+  notes:
+    - 内容一旦清空无法从回收站恢复！
+  related: [Remove-Item, Set-Content]
+
+Out-File:
+  category: 文件内容
+  level: modify
+  summary: 把命令输出按终端显示的样子保存到文件中（重定向 > 的底层命令）。
+  detail: |
+    和 Set-Content 不同，Out-File 会先把对象格式化成屏幕上的表格/文本后再写入。
+  params:
+    FilePath: 输出文件路径。
+    Append: 追加到文件末尾（不加则是覆盖，类似 >>）。
+    Encoding: 文件编码（重要：5.1 默认 UTF-16 LE，体积翻倍！建议加 -Encoding UTF8）。
+    Width: 限制每行最大字符宽度，避免表格行被截断成 ...。
+    NoClobber: 若文件已存在则报错，防止误覆盖。
+  examples:
+    - code: Get-Process | Out-File .\procs.txt -Encoding UTF8
+      zh: 把当前进程列表保存成 UTF-8 编码的文本文件
+  notes:
+    - '编码大坑：Windows PowerShell 5.1 中 Out-File 和 > 默认使用 UTF-16 LE（unicode）编码，很多工具读起来会乱码，建议显式加 -Encoding UTF8。PowerShell 7 已改为默认无 BOM 的 UTF-8。'
+    - 如果你想保存结构化数据供后续程序读取，应使用 Export-Csv 或 ConvertTo-Json 而不是 Out-File。
+  related: [Set-Content, Export-Csv, ConvertTo-Json, Tee-Object]
+
+Get-ItemProperty:
+  category: 注册表与配置
+  level: safe
+  summary: 读取注册表项里的键值或文件的属性（别名 gp）。
+  detail: |
+    在 Windows 上最常用来读取注册表，比如软件安装信息、系统设置等。
+  params:
+    Path: 目标路径（最常见是 HKLM:\... 或 HKCU:\...）。
+    Name: 只读取指定的某个键值名称。
+  examples:
+    - code: Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+      zh: 读取当前 Windows 系统的版本、Build 号等注册表信息
+    - code: Get-ItemProperty 'HKCU:\Environment' -Name Path
+      zh: 查看当前用户的环境变量 Path
+  notes:
+    - 若只想得到某个键的纯值（不要整个对象），可以用 Get-ItemPropertyValue 或加 (...).Name。
+  related: [Set-ItemProperty, New-ItemProperty, Remove-ItemProperty, Get-Item]
+
+Set-ItemProperty:
+  category: 注册表与配置
+  level: modify
+  summary: 修改已存在的注册表键值或项目属性（别名 sp）。
+  detail: |
+    用来改注册表里的设置值（比如开启/关闭某个 Windows 功能选项）。注意目标键值不存在时会报错（新建用 New-ItemProperty）。
+  params:
+    Path: 注册表项或文件路径。
+    Name: 要修改的键名或属性名。
+    Value: 新值。
+    Force: 强制修改。
+  examples:
+    - code: Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideFileExt -Value 0
+      zh: 修改注册表以显示文件扩展名（0=显示，1=隐藏）
+  notes:
+    - '风险提示：修改 HKLM:\ 注册表项通常需要管理员权限，误改系统键值可能导致系统或软件异常，建议提前备份。'
+  related: [Get-ItemProperty, New-ItemProperty, Remove-ItemProperty]
+
+New-ItemProperty:
+  category: 注册表与配置
+  level: modify
+  summary: 在注册表项下新建一个键值。
+  detail: |
+    当某个注册表键还不存在、需要从零添加时使用，可通过 -PropertyType 指定类型（String、DWord、QWord 等）。
+  params:
+    Path: 注册表项路径。
+    Name: 新键名。
+    Value: 键值。
+    PropertyType: 类型：String、ExpandString、Binary、DWord、MultiString、QWord。
+    Force: 如果键名已存在则覆盖。
+  examples:
+    - code: New-ItemProperty -Path 'HKCU:\Software\MyApp' -Name 'Enabled' -Value 1 -PropertyType DWord -Force
+      zh: 在 HKCU:\Software\MyApp 下创建值为 1 的 DWORD 键值 Enabled
+  related: [Set-ItemProperty, Get-ItemProperty, Remove-ItemProperty]
+
+Remove-ItemProperty:
+  category: 注册表与配置
+  level: modify
+  summary: 删除注册表项中的某个键值（别名 rp）。
+  detail: |
+    只删除项里的单个键，不会删除整个注册表项（删除整个项用 Remove-Item）。
+  params:
+    Path: 注册表项路径。
+    Name: 要删除的键名。
+    Force: 强制删除。
+  examples:
+    - code: Remove-ItemProperty -Path 'HKCU:\Software\MyApp' -Name 'OldSetting'
+      zh: 删除 MyApp 注册表项中的 OldSetting 键
+  notes:
+    - 删除系统注册表键值无法撤销，操作前请确认键名与用途。
+  related: [Get-ItemProperty, Set-ItemProperty, Remove-Item]
+
+Compress-Archive:
+  category: 文件与目录
+  level: modify
+  summary: 把文件或文件夹打包压缩成 .zip 文件。
+  detail: |
+    Windows PowerShell 5.1 内置的压缩工具，无需再额外装 7-Zip 即可在脚本里生成 ZIP 压缩包。
+  params:
+    Path: 要压缩的文件或文件夹路径（可传多个，用逗号分隔）。
+    DestinationPath: 输出的 .zip 文件路径。
+    Update: 向已有 zip 包中更新/添加文件。
+    CompressionLevel: 压缩级别：Optimal（默认）、Fastest、NoCompression。
+    Force: 覆盖已存在的同名 zip 文件。
+  examples:
+    - code: Compress-Archive -Path .\logs\* -DestinationPath .\logs-backup.zip -Force
+      zh: 把 logs 目录下的所有内容打包成 logs-backup.zip
+  notes:
+    - PowerShell 5.1 的 Compress-Archive 有 2GB 单文件限制，且默认不处理隐藏文件；大压缩包建议用 7z 或 tar.exe。
+  related: [Expand-Archive]
+
+Expand-Archive:
+  category: 文件与目录
+  level: modify
+  summary: 解压 .zip 压缩包到指定文件夹。
+  detail: |
+    Windows PowerShell 5.1 内置的解压命令，适合在自动化脚本里解压下载的工具包。
+  params:
+    Path: .zip 文件路径。
+    DestinationPath: 解压目标目录（不存在会自动创建）。
+    Force: 覆盖目标目录中已存在的同名文件。
+  examples:
+    - code: Expand-Archive -Path .\tool.zip -DestinationPath .\tool -Force
+      zh: 把 tool.zip 解压到 .\tool 目录，覆盖已有文件
+  notes:
+    - 只支持 .zip 格式，不支持 .7z / .rar / .tar.gz（.tar.gz 可用 Windows 10+ 自带的 tar.exe -xzf）。
+  related: [Compress-Archive]
+
+Get-FileHash:
+  category: 安全与权限
+  level: safe
+  summary: 计算文件的哈希校验值（SHA256、MD5 等），用于校验下载文件是否完整或被篡改。
+  detail: |
+    默认使用 SHA256 算法，返回一个含 Algorithm、Hash、Path 属性的对象。
+  params:
+    Path: 目标文件路径。
+    LiteralPath: 字面路径。
+    Algorithm: 算法名：SHA256（默认）、SHA1、SHA384、SHA512、MD5。
+  examples:
+    - code: Get-FileHash .\installer.exe -Algorithm SHA256
+      zh: 计算 installer.exe 的 SHA256 哈希，用于和官网公布的校验码比对
+  related: [Unblock-File, Get-Item]
+
+Invoke-Item:
+  category: 文件与目录
+  level: modify
+  summary: 用系统默认程序打开文件、文件夹或网址（相当于双击，别名 ii）。
+  detail: |
+    非常方便的小命令，例如 ii . 可以直接在资源管理器里打开当前文件夹。
+  params:
+    Path: 要打开的文件或文件夹路径。
+    LiteralPath: 字面路径。
+  examples:
+    - code: Invoke-Item .
+      zh: 用文件资源管理器打开当前目录
+    - code: ii .\report.pdf
+      zh: 用默认 PDF 阅读器打开 report.pdf
+  related: [Start-Process, Get-Item]

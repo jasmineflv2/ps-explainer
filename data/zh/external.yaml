@@ -1,0 +1,578 @@
+# 常见外部程序（非 PowerShell cmdlet）的中文说明
+# 键名为小写程序名（不含 .exe）
+
+git:
+  summary: 分布式版本控制工具 Git。
+  level: modify
+  subcommands:
+    clone: 克隆远程仓库到本地
+    status: 查看工作区文件状态（只读）
+    add: 将改动添加到暂存区
+    commit: 提交暂存区的改动到本地仓库
+    push: 推送本地提交到远程仓库
+    pull: 拉取并合并远程仓库更新
+    fetch: 获取远程仓库更新但不合并
+    branch: 查看/创建/删除分支
+    checkout: 切换分支或恢复文件
+    switch: 切换分支（新版推荐）
+    log: 查看提交历史（只读）
+    diff: 查看改动差异（只读）
+    reset: 重置暂存区或提交（--hard 会丢弃未提交改动）
+    clean: 删除未跟踪的文件（-fd 会永久删除）
+    stash: 暂存当前未提交改动
+    rebase: 变基（会改写提交历史）
+    config: 查看或修改 Git 配置
+  notes:
+    - git reset --hard 与 git clean -fd 会丢失未提交的数据，执行前务必确认。
+
+winget:
+  summary: Windows 官方包管理器，用来搜索、安装、升级和卸载软件。
+  level: modify
+  subcommands:
+    search: 搜索软件包（只读）
+    list: 列出已安装的软件（只读）
+    show: 查看软件包详情（只读）
+    install: 安装软件包
+    upgrade: 升级已安装的软件包（--all 升级全部）
+    uninstall: 卸载软件包
+    source: 管理软件源
+    export: 导出已安装软件列表到 JSON
+    import: 根据 JSON 文件批量安装软件
+  notes:
+    - 常见参数：--id 指定精确包 ID，-e/--exact 精确匹配，--silent 静默安装，--accept-package-agreements 自动同意协议。
+
+choco:
+  summary: Chocolatey，Windows 第三方包管理器。
+  level: modify
+  subcommands:
+    search: 搜索软件包（只读）
+    list: 列出本地已安装包（只读）
+    install: 安装软件包
+    upgrade: 升级软件包
+    uninstall: 卸载软件包
+  notes:
+    - 大多数安装/升级操作需要管理员权限，常用 -y 自动确认。
+
+scoop:
+  summary: Scoop，面向开发者的免管理员 Windows 命令行包管理器。
+  level: modify
+  subcommands:
+    search: 搜索软件包（只读）
+    list: 列出已安装包（只读）
+    install: 安装软件包到用户目录
+    update: 更新 Scoop 或指定软件
+    uninstall: 卸载软件包
+    bucket: 管理软件仓库（bucket）
+    status: 检查是否有可更新软件（只读）
+
+npm:
+  summary: Node.js 官方包管理器，用来管理前端/JS 依赖和脚本。
+  level: modify
+  subcommands:
+    install: 安装依赖（简称 i）
+    uninstall: 卸载依赖
+    run: 运行 package.json 中定义的脚本
+    start: 运行 start 脚本
+    test: 运行 test 脚本
+    init: 初始化 package.json
+    list: 查看已安装的依赖（只读）
+    update: 更新依赖
+    cache: 管理缓存（如 cache clean --force）
+
+npx:
+  summary: 临时下载并执行 npm 包里的命令行工具，不必全局安装。
+  level: modify
+  notes:
+    - 执行来自网上的包时请确认包名拼写正确，避免 typosquatting。
+
+node:
+  summary: Node.js JavaScript 运行时。
+  level: modify
+  notes:
+    - node -v 查看版本；node script.js 运行脚本；node -e "..." 直接执行一行 JS 代码。
+
+pnpm:
+  summary: 高效、节省磁盘空间的 Node.js 包管理器。
+  level: modify
+  subcommands:
+    install: 安装依赖（简称 i）
+    add: 添加依赖
+    remove: 移除依赖
+    run: 运行脚本
+    dlx: 类似 npx，临时执行包
+
+yarn:
+  summary: 另一个常用的 Node.js 包管理器。
+  level: modify
+  subcommands:
+    install: 安装依赖
+    add: 添加依赖
+    remove: 移除依赖
+    run: 运行脚本
+
+python:
+  summary: Python 解释器。
+  level: modify
+  notes:
+    - python --version 查看版本；python -m venv .venv 创建虚拟环境；python -m pip 安装包。
+
+py:
+  summary: Windows 专用的 Python 启动器，可在多个已安装版本之间切换。
+  level: modify
+  notes:
+    - py -0 列出已安装的 Python 版本；py -3.12 指定使用 3.12 版本。
+
+pip:
+  summary: Python 包管理器，用来安装/卸载第三方库。
+  level: modify
+  subcommands:
+    install: 安装包（-r requirements.txt 批量安装，-U 升级）
+    uninstall: 卸载包
+    list: 列出已安装包（只读）
+    freeze: 输出当前环境包及版本（只读）
+    show: 查看某个包的详细信息（只读）
+
+wsl:
+  summary: Windows Subsystem for Linux（WSL）管理工具。
+  level: modify
+  subcommands:
+    --install: 安装 WSL 和默认 Linux 发行版
+    --list: 列出已安装的发行版（可加 -v 查看版本，简称 -l）
+    --status: 查看 WSL 状态（只读）
+    --shutdown: 立即关闭所有运行中的 WSL 发行版
+    --update: 更新 WSL 内核
+    --unregister: 注销并彻底删除指定发行版的数据（高危！）
+    -d: 指定要进入的发行版名称
+
+ipconfig:
+  summary: 查看或刷新 Windows 网络适配器 IP 配置。
+  level: safe
+  subcommands:
+    /all: 显示详细网络配置（MAC、DNS、DHCP 等）
+    /flushdns: 清除本机 DNS 缓存（会修改状态）
+    /release: 释放当前 DHCP IP 地址（会断网）
+    /renew: 重新获取 DHCP IP 地址
+    /displaydns: 查看本地 DNS 缓存内容
+  notes:
+    - PowerShell 对应的现代命令是 Get-NetIPConfiguration / Get-NetIPAddress。
+
+ping:
+  summary: 通过 ICMP 探测目标主机是否可达及网络延迟。
+  level: safe
+  notes:
+    - Windows 默认发 4 个包；-t 持续 ping（Ctrl+C 停止），-n 10 指定发送次数。
+    - PowerShell 对应命令是 Test-Connection / Test-NetConnection。
+
+tracert:
+  summary: 跟踪数据包到达目标主机经过的路由跳数（只读）。
+  level: safe
+  notes:
+    - -d 参数不解析主机名，输出更快。
+
+nslookup:
+  summary: 查询域名对应的 IP 地址（DNS 解析）。
+  level: safe
+  notes:
+    - PowerShell 对应命令是 Resolve-DnsName。
+
+netstat:
+  summary: 显示当前网络连接、监听端口和路由统计。
+  level: safe
+  notes:
+    - 常用组合：netstat -ano（显示所有连接、数字端口及所属进程 PID）。
+    - PowerShell 对应命令是 Get-NetTCPConnection。
+
+netsh:
+  summary: Windows 网络配置命令行工具（可查看/修改防火墙、Wi-Fi、代理、端口转发等）。
+  level: modify
+  subcommands:
+    wlan: 管理无线网络（如 wlan show profiles 查看保存的 Wi-Fi）
+    advfirewall: 管理 Windows 防火墙规则
+    interface: 管理网络接口和 IP 配置
+    winhttp: 查看/设置系统级 WinHTTP 代理
+    winsock: 重置网络协议栈（winsock reset，需重启）
+  notes:
+    - 修改防火墙、代理或 winsock 通常需要管理员权限。
+
+arp:
+  summary: 查看或修改本机 ARP 缓存（IP 与 MAC 地址映射）。
+  level: safe
+  notes:
+    - arp -a 查看缓存表；arp -d 会删除条目（修改状态）。
+
+route:
+  summary: 查看或修改本机 IP 路由表。
+  level: modify
+  subcommands:
+    print: 显示当前路由表（只读）
+    add: 添加静态路由
+    delete: 删除路由
+
+curl:
+  summary: 命令行 HTTP/网络传输工具（真正的 curl.exe）。
+  level: safe
+  notes:
+    - '重要：在 Windows PowerShell 5.1 中，直接输入 curl 实际上是 Invoke-WebRequest 的别名！想用真正的 curl 请明确写 curl.exe。'
+    - 在 PowerShell 7 中已移除该别名，curl 直接指向 curl.exe。
+    - 常用参数：-I 只看响应头，-L 跟随重定向，-o 保存文件，-X 指定请求方法，-H 添加请求头。
+
+where:
+  summary: 查找命令或可执行文件的完整路径（真正的 where.exe）。
+  level: safe
+  notes:
+    - '重要：在 PowerShell 中直接输入 where 是 Where-Object 的别名！查找程序路径请写 where.exe。'
+
+sc:
+  summary: Windows 服务控制命令行工具（真正的 sc.exe）。
+  level: modify
+  subcommands:
+    query: 查询服务状态（只读）
+    start: 启动服务
+    stop: 停止服务
+    config: 修改服务启动类型或配置
+    create: 创建新服务
+    delete: 删除服务（高危）
+  notes:
+    - '重要：在 Windows PowerShell 5.1 中直接输入 sc 是 Set-Content 的别名！管理服务请明确写 sc.exe（或改用 Get-Service/Set-Service）。'
+
+reg:
+  summary: Windows 注册表命令行工具。
+  level: modify
+  subcommands:
+    query: 查询注册表键值（只读）
+    add: 添加或修改注册表键值（风险较高）
+    delete: 删除注册表项或值（高危！误删可能导致系统故障）
+    export: 导出注册表分支到 .reg 文件（备份）
+    import: 导入 .reg 文件修改注册表（风险较高）
+  notes:
+    - 修改注册表前建议先用 reg export 备份对应分支。
+
+cmd:
+  summary: 启动传统 Windows 命令提示符（cmd.exe）。
+  level: modify
+  subcommands:
+    /c: 执行后面指定的命令后退出
+    /k: 执行后面指定的命令并保留窗口
+  notes:
+    - AI 有时会给出 cmd /c "..." 用来兼容批处理语法（如 mklink、echo、set 等）。
+
+powershell:
+  summary: 启动 Windows PowerShell 5.1 进程（powershell.exe）。
+  level: modify
+  subcommands:
+    -NoProfile: 不加载用户配置文件（启动更快、环境更干净）
+    -ExecutionPolicy: 临时指定执行策略（如 Bypass）
+    -Command: 执行指定的 PowerShell 命令字符串（简称 -c）
+    -File: 运行指定的 .ps1 脚本文件（简称 -f）
+    -EncodedCommand: 执行 Base64 编码的命令（简称 -enc/-e，常见于隐藏内容的脚本，需高度警惕！）
+    -WindowStyle: 设置窗口样式（如 Hidden 会隐藏窗口，运行来源不明命令时需警惕！）
+    -NonInteractive: 非交互模式
+  notes:
+    - 如果 AI 给的命令包含 -EncodedCommand 或 -WindowStyle Hidden，务必先解码确认内容再运行。
+
+pwsh:
+  summary: 启动跨平台 PowerShell 7+ 进程（pwsh.exe）。
+  level: modify
+  notes:
+    - Windows 不自带 pwsh，需要通过 winget install Microsoft.PowerShell 等方式单独安装。
+
+tasklist:
+  summary: 列出当前运行的进程（只读）。
+  level: safe
+  notes:
+    - PowerShell 对应命令是 Get-Process；常用 /FI 进行筛选。
+
+taskkill:
+  summary: 结束指定进程。
+  level: modify
+  subcommands:
+    /F: 强制终止进程（未保存数据会丢失）
+    /IM: 按映像名（如 notepad.exe）指定进程
+    /PID: 按进程 ID 指定进程
+    /T: 连同子进程树一起终止
+  notes:
+    - PowerShell 对应命令是 Stop-Process。
+
+net:
+  summary: 传统 Windows 网络、用户、服务和共享管理工具。
+  level: modify
+  subcommands:
+    user: 查看/添加/删除/修改本地用户账户
+    localgroup: 管理本地用户组（如 Administrators）
+    use: 连接或断开网络共享盘
+    start: 查看或启动服务
+    stop: 停止服务
+    share: 管理本机共享文件夹
+    accounts: 查看或修改密码策略
+
+shutdown:
+  summary: 关机、重启或注销计算机。
+  level: danger
+  subcommands:
+    /s: 关机
+    /r: 重启
+    /t: 延迟秒数（如 /t 0 表示立即）
+    /f: 强制关闭运行中的程序（未保存内容会丢失）
+    /a: 取消正在倒计时的关机/重启
+    /fw: 下次重启直接进入 BIOS/UEFI 固件设置
+
+whoami:
+  summary: 显示当前登录的用户名、所属组或权限信息（只读）。
+  level: safe
+  notes:
+    - whoami /priv 查看当前用户特权；whoami /all 查看完整信息。
+
+systeminfo:
+  summary: 显示操作系统版本、补丁、硬件和网络等综合信息（只读）。
+  level: safe
+  notes:
+    - PowerShell 对应命令是 Get-ComputerInfo。
+
+hostname:
+  summary: 显示当前计算机名（只读）。
+  level: safe
+
+robocopy:
+  summary: Windows 强大的文件镜像/增量复制工具（Robust File Copy）。
+  level: modify
+  subcommands:
+    /E: 复制所有子目录（包含空目录）
+    /S: 复制非空子目录
+    /MIR: 镜像同步（高危！会删除目标目录中源目录没有的文件！）
+    /PURGE: 删除目标中源里已不存在的文件（高危！）
+    /L: 仅演练列出将要操作的文件，不真正复制/删除（推荐先用 /L 测试）
+    /R: 重试次数（默认 100 万次！建议设为 /R:3）
+    /W: 重试等待秒数（建议设为 /W:1）
+    /MT: 多线程复制（如 /MT:16）
+  notes:
+    - '强烈建议：使用 /MIR 前先加 /L 预览会被删除的文件！'
+    - 注意 robocopy 的退出码 0~7 都代表成功（不是只有 0）。
+
+xcopy:
+  summary: 传统 Windows 目录复制命令（现已推荐用 robocopy 或 Copy-Item 替代）。
+  level: modify
+  notes:
+    - 常用参数：/E 复制子目录（含空），/I 目标视为目录，/Y 覆盖不提示。
+
+icacls:
+  summary: 查看或修改文件/文件夹的 NTFS 访问权限（ACL）。
+  level: modify
+  subcommands:
+    /grant: 授予权限
+    /deny: 拒绝权限（优先级高于授予）
+    /remove: 删除指定用户的权限项
+    /reset: 重置为从父目录继承的默认权限
+    /T: 递归应用到子目录和文件
+  notes:
+    - 误改系统目录权限可能导致程序或系统无法启动，修改前可先用 /save 备份。
+
+takeown:
+  summary: 获取文件或文件夹的所有权（通常用于操作受保护文件之前）。
+  level: danger
+  notes:
+    - 对 C:\Windows 等系统目录执行 takeown /R 非常危险，可能破坏系统安全性。
+
+attrib:
+  summary: 查看或修改文件属性（只读 R、隐藏 H、系统 S、存档 A）。
+  level: modify
+  notes:
+    - +h/+s/+r 添加属性，-h/-s/-r 移除属性。
+
+sfc:
+  summary: 系统文件检查器，扫描并修复受损的 Windows 系统文件。
+  level: modify
+  subcommands:
+    /scannow: 立即扫描并自动修复受损系统文件（需要管理员权限）
+    /verifyonly: 只扫描不修复
+
+dism:
+  summary: 部署映像服务和管理工具，常用于修复 Windows 组件存储或管理可选功能。
+  level: modify
+  subcommands:
+    /Online: 针对当前运行中的系统
+    /Cleanup-Image: 清理或修复系统映像
+    /RestoreHealth: 从 Windows Update 修复损坏的系统组件
+    /ScanHealth: 仅检测映像是否损坏（只读）
+    /Enable-Feature: 启用 Windows 可选功能
+  notes:
+    - 需要管理员权限。常用修复组合：dism /Online /Cleanup-Image /RestoreHealth，之后再运行 sfc /scannow。
+
+chkdsk:
+  summary: 检查磁盘文件系统错误及坏道，必要时修复。
+  level: modify
+  notes:
+    - chkdsk /f 会尝试修复错误，/r 会额外检查坏道（耗时很长且需独占卷）。
+
+diskpart:
+  summary: 交互式磁盘分区管理工具（极高风险！）。
+  level: danger
+  notes:
+    - 选错磁盘后执行 clean 或 format 会直接清空整块硬盘数据且几乎无法恢复，操作前务必核对磁盘编号和容量。
+
+format:
+  summary: 格式化磁盘分区（会清空该分区所有数据！）。
+  level: danger
+  notes:
+    - 执行前务必再三确认盘符（如 D:、E:）。
+
+bcdedit:
+  summary: 查看或修改 Windows 启动配置数据（BCD）。
+  level: danger
+  notes:
+    - 不带参数运行只是查看（只读）；但修改/删除启动项可能导致 Windows 无法开机。
+
+cipher:
+  summary: 管理 NTFS 加密（EFS）或安全擦除磁盘空闲空间。
+  level: modify
+  subcommands:
+    /w: 多次覆写空闲空间以彻底擦除已删除文件的痕迹（耗时很长）
+
+vssadmin:
+  summary: 管理卷影复制（系统还原点/快照）。
+  level: danger
+  subcommands:
+    list: 查看现有卷影副本（只读）
+    delete: 删除卷影副本（如 delete shadows /all 会清除所有还原点，高危！）
+
+schtasks:
+  summary: 创建、查看、运行或删除 Windows 计划任务。
+  level: modify
+  subcommands:
+    /query: 查看计划任务（只读）
+    /create: 创建计划任务
+    /delete: 删除计划任务
+    /run: 立即运行指定任务
+  notes:
+    - PowerShell 对应命令是 Get-ScheduledTask / Register-ScheduledTask。
+
+msiexec:
+  summary: Windows Installer（.msi 安装包）安装/卸载工具。
+  level: modify
+  subcommands:
+    /i: 安装 .msi 包
+    /x: 卸载 .msi 包
+    /qn: 完全静默安装（无界面）
+    /norestart: 安装后不自动重启
+
+setx:
+  summary: 永久设置用户或系统环境变量。
+  level: modify
+  notes:
+    - 与 $env:VAR=...（仅当前窗口生效）不同，setx 会永久写入注册表，但对当前已打开的窗口不生效。
+    - 警告：不要用 setx PATH "%PATH%;新路径" 直接追加 PATH，setx 有 1024 字符截断限制，可能把现有 PATH 截断损坏！
+
+regsvr32:
+  summary: 注册或注销 COM/DLL 动态链接库。
+  level: modify
+  notes:
+    - /u 注销，/s 静默。不要对来源不明的 DLL/远程 URL（/i:http...）执行 regsvr32。
+
+rundll32:
+  summary: 调用 DLL 文件中的导出函数。
+  level: modify
+  notes:
+    - 系统和部分安全工具会用到它，但也常被恶意脚本滥用；执行不明命令前务必核查目标 DLL。
+
+certutil:
+  summary: Windows 证书管理工具，但常被用来计算文件哈希或（危险）下载文件。
+  level: modify
+  subcommands:
+    -hashfile: 计算文件哈希（如 certutil -hashfile app.exe SHA256，只读）
+    -urlcache: 下载远程文件到本地缓存（常见于恶意脚本，高危！）
+    -decode: Base64 解码文件
+    -encode: Base64 编码文件
+  notes:
+    - PowerShell 中计算哈希更推荐用 Get-FileHash。
+
+bitsadmin:
+  summary: 旧版 Windows 后台智能传输服务管理工具（多用于下载任务）。
+  level: modify
+  notes:
+    - 现已不推荐（可用 Start-BitsTransfer 或 Invoke-WebRequest），/transfer 常被滥用来静默下载文件。
+
+ssh:
+  summary: SSH 远程登录客户端，用来安全连接 Linux/远程服务器。
+  level: modify
+  notes:
+    - 常用：ssh user@host；-p 指定端口，-i 指定私钥文件。
+
+scp:
+  summary: 基于 SSH 的安全文件复制工具。
+  level: modify
+  notes:
+    - 常用：scp local.txt user@host:/tmp/；-r 递归复制目录。
+
+code:
+  summary: Visual Studio Code 命令行启动工具。
+  level: safe
+  notes:
+    - code . 用 VS Code 打开当前文件夹；code --install-extension 安装插件。
+
+dotnet:
+  summary: .NET SDK 命令行工具（构建、运行、发布 C#/.NET 项目）。
+  level: modify
+  subcommands:
+    new: 创建新项目
+    build: 编译项目
+    run: 编译并运行项目
+    test: 运行单元测试
+    restore: 还原 NuGet 包
+    --info: 查看 .NET 环境信息（只读）
+
+java:
+  summary: Java 运行时（启动 .class 或 .jar 程序）。
+  level: modify
+  notes:
+    - java -version 查看版本；java -jar app.jar 运行 jar 包。
+
+docker:
+  summary: 容器化工具 Docker 命令行。
+  level: modify
+  subcommands:
+    ps: 查看运行中的容器（-a 包含已停止）
+    images: 列出本地镜像
+    run: 创建并启动容器
+    stop: 停止容器
+    rm: 删除容器
+    rmi: 删除镜像
+    exec: 在运行中的容器内执行命令
+    logs: 查看容器日志
+    compose: 管理多容器应用（docker compose up -d）
+
+kubectl:
+  summary: Kubernetes 集群管理命令行工具。
+  level: modify
+  subcommands:
+    get: 查看资源（只读）
+    describe: 查看资源详情（只读）
+    logs: 查看 Pod 日志（只读）
+    apply: 应用 YAML 配置
+    delete: 删除集群资源
+
+gh:
+  summary: GitHub 官方命令行工具（管理 PR、Issue、仓库和 Actions）。
+  level: modify
+  subcommands:
+    repo: 查看/克隆/创建仓库
+    pr: 查看/创建/合并 Pull Request
+    issue: 管理 Issue
+    run: 查看 GitHub Actions 运行记录
+    auth: 管理 GitHub 登录状态
+
+explorer:
+  summary: 打开 Windows 文件资源管理器窗口。
+  level: safe
+  notes:
+    - explorer . 打开当前目录。
+
+notepad:
+  summary: 打开 Windows 记事本编辑器。
+  level: safe
+  notes:
+    - notepad hosts 可用记事本打开指定文件。
+
+start:
+  summary: 在 cmd 中用于打开文件/程序/网址。
+  level: modify
+  notes:
+    - 在 PowerShell 中，start 其实是 Start-Process 的别名。

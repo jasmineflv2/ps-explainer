@@ -1,0 +1,555 @@
+Where-Object:
+  category: 管道与对象
+  level: safe
+  summary: 按条件筛选管道中的对象（别名 where、?）。
+  detail: |
+    PowerShell 最常用的过滤命令！左边流过来一堆对象，满足条件的留下，不满足的丢掉。
+    有两种写法：完整脚本块写法 { $_.CPU -gt 10 }（功能最强），和简化写法 CPU -gt 10（单条件更省字）。
+  params:
+    FilterScript: 筛选条件脚本块 { ... }，里面用 $_ 表示当前正在检查的对象。
+    Property: 简化写法要检查的属性名（如 CPU、Name、Length）。
+    Value: 简化写法要比较的目标值。
+    EQ: 简化写法：等于。
+    GT: 简化写法：大于。
+    LT: 简化写法：小于。
+    Like: 简化写法：通配符匹配。
+    Match: 简化写法：正则匹配。
+  examples:
+    - code: Get-Process | Where-Object { $_.CPU -gt 10 }
+      zh: 筛选出 CPU 使用时间大于 10 的进程（脚本块写法）
+    - code: ls | ? Length -gt 1MB
+      zh: 筛选出大小超过 1MB 的文件（? 是别名，简化写法）
+    - code: Get-Service | Where-Object { $_.Status -eq 'Running' -and $_.Name -like 'Win*' }
+      zh: 多条件筛选：正在运行且名字以 Win 开头的服务
+  notes:
+    - 在 PowerShell 里 where 是 Where-Object 的别名，不是 cmd 的 where.exe！查程序路径要写 where.exe。
+    - 比较运算符（-eq、-gt、-like 等）不能写成 == 或 >。
+  related: [ForEach-Object, Select-Object, Select-String]
+
+ForEach-Object:
+  category: 管道与对象
+  level: safe
+  summary: 对管道中流过来的每一个对象逐一执行指定操作（别名 foreach、%）。
+  detail: |
+    相当于对上一条命令输出的每一项做一次循环。在脚本块 { ... } 里用 $_ 代表当前那一项。
+    如果只是单纯取某个属性值，也可以直接用 -MemberName 简写。
+  params:
+    Process: 对每个对象执行的主脚本块（位置参数 0）。
+    Begin: 在处理第一个对象之前只执行一次的初始化脚本块。
+    End: 在所有对象处理完之后只执行一次的收尾脚本块。
+    MemberName: 快速获取每个对象的指定属性或调用方法（类似 Select -ExpandProperty）。
+  examples:
+    - code: 1..5 | ForEach-Object { $_ * 2 }
+      zh: 把数字 1 到 5 分别乘以 2 输出
+    - code: Get-Content urls.txt | % { Invoke-WebRequest $_ -OutFile (Split-Path $_ -Leaf) }
+      zh: 逐行读取网址列表并下载每个文件（% 是别名）
+    - code: Get-Process | ForEach-Object Name
+      zh: 只取出每个进程的 Name 属性
+  notes:
+    - '警示：ForEach-Object 本身只是循环工具，它安不安全完全取决于你放进 { } 里执行什么命令！'
+    - -Parallel 并行参数是 PowerShell 7 才有的功能，Windows PowerShell 5.1 不支持。
+    - 注意区分：管道里的 foreach 是 ForEach-Object 别名；语句开头的 foreach ($x in $list) { } 是语言关键字。
+  related: [Where-Object, Select-Object, Measure-Object]
+
+Select-Object:
+  category: 管道与对象
+  level: safe
+  summary: 选择对象的指定属性、取前几/后几项，或去重（别名 select）。
+  detail: |
+    既能挑列（像 SQL 的 SELECT），也能挑行（-First / -Last）。
+    还支持用 @{Name='新列名';Expression={...}} 创建“计算属性”，AI 写的命令里经常出现这个写法。
+  params:
+    Property: 要保留的属性名列表（逗号分隔），也支持计算属性哈希表。
+    ExcludeProperty: 排除指定的属性，保留其余所有属性。
+    ExpandProperty: 展开某个属性，取出里面的纯值或子对象（不再带属性表头）。
+    First: 只取开头的前 N 个对象。
+    Last: 只取末尾的后 N 个对象。
+    Skip: 跳过开头的 N 个对象。
+    Unique: 只保留不重复的值/对象（区分大小写）。
+  examples:
+    - code: Get-Process | Sort-Object WS -Descending | Select-Object -First 5 Name, WS
+      zh: 取出内存占用最高的 5 个进程，只看名称和内存两列
+    - code: Get-Service | Select-Object -ExpandProperty Name
+      zh: 只提取出纯服务名字符串列表（常用来给下游命令当参数）
+    - code: ls -File | Select-Object Name, @{Name='SizeMB';Expression={[math]::Round($_.Length/1MB,2)}}
+      zh: 用计算属性把文件字节大小换算成 MB 显示
+  notes:
+    - 如果只要一个字符串列表，记得用 -ExpandProperty 而不是 -Property，否则得到的还是带表头的对象。
+  related: [Where-Object, Sort-Object, Format-Table, Get-Member]
+
+Sort-Object:
+  category: 管道与对象
+  level: safe
+  summary: 按指定属性对管道中的对象排序（别名 sort）。
+  detail: |
+    默认按升序排列，加 -Descending 变成降序；还可以按多个属性组合排序或同时去重。
+  params:
+    Property: 用于排序的属性名（可传多个）。
+    Descending: 降序排列（从大到小）。
+    Unique: 排序的同时去掉重复项。
+    CaseSensitive: 排序时区分大小写。
+  examples:
+    - code: ls -File | Sort-Object Length -Descending
+      zh: 把文件按大小从大到小排列
+    - code: Get-Service | Sort-Object Status, Name
+      zh: 先按状态分组排序，状态相同再按名称排序
+  related: [Select-Object, Group-Object, Get-Unique]
+
+Group-Object:
+  category: 管道与对象
+  level: safe
+  summary: 按某个属性值把对象分组并统计每组数量（别名 group）。
+  detail: |
+    类似 Excel 的数据透视表 / SQL 的 GROUP BY，非常适合统计“每种扩展名各有多少文件”、“各状态的进程有多少个”。
+  params:
+    Property: 按哪个属性分组。
+    NoElement: 不保留每组的具体对象明细，只看数量（Count）和组名（Name），更省内存。
+    AsHashTable: 返回一个哈希表，方便按组名快速查找。
+  examples:
+    - code: ls -File -Recurse | Group-Object Extension -NoElement | Sort-Object Count -Descending
+      zh: 统计目录里每种文件扩展名各有多少个，按数量降序排列
+  related: [Sort-Object, Measure-Object]
+
+Measure-Object:
+  category: 管道与对象
+  level: safe
+  summary: 统计对象个数，或计算数字的求和/平均值/最大/最小值，或统计文本行数字数（别名 measure）。
+  detail: |
+    不带参数时默认只统计数量（Count），类似 Linux 的 wc -l。
+  params:
+    Property: 要计算统计值的属性名。
+    Sum: 计算总和。
+    Average: 计算平均值。
+    Maximum: 求最大值。
+    Minimum: 求最小值。
+    Line: 统计文本行数。
+    Word: 统计单词数。
+    Character: 统计字符数。
+  examples:
+    - code: ls -File -Recurse | Measure-Object -Property Length -Sum
+      zh: 计算当前目录及子目录所有文件的总大小（字节）
+    - code: Get-Content .\app.log | Measure-Object -Line
+      zh: 统计 app.log 一共有多少行
+  related: [Group-Object, Select-Object]
+
+Compare-Object:
+  category: 管道与对象
+  level: safe
+  summary: 比较两个对象集合或文件内容之间的差异（别名 diff、compare）。
+  detail: |
+    输出的 SideIndicator 列中，<= 表示只在参考对象里存在，=> 表示只在差异对象里存在。
+  params:
+    ReferenceObject: 基准集合（左侧 <=）。
+    DifferenceObject: 对比集合（右侧 =>）。
+    Property: 指定按哪些属性比较。
+    IncludeEqual: 同时显示两边都相同的项（标记为 ==）。
+    PassThru: 返回原始对象并附加 SideIndicator 属性。
+  examples:
+    - code: Compare-Object (Get-Content old.txt) (Get-Content new.txt)
+      zh: 对比两个文本文件的行差异
+  notes:
+    - 适合看“多了什么/少了什么”，但不像 git diff 那样展示精准的行号上下文。
+  related: [Get-Content, Select-Object]
+
+Get-Member:
+  category: 管道与对象
+  level: safe
+  summary: 查看对象的类型、所有属性和方法（学习 PowerShell 最重要的“探测器”，别名 gm）。
+  detail: |
+    当你不知道一个命令返回的对象里有哪些字段可以给 Where-Object / Select-Object 用时，直接在后面接 | Get-Member 就能看到全部答案！
+  params:
+    MemberType: 只看某类成员：Property、NoteProperty、Method 等。
+    Name: 按名字筛选成员（支持通配符）。
+  examples:
+    - code: Get-Process | Get-Member
+      zh: 查看进程对象有哪些属性和方法
+    - code: Get-Service | Get-Member -MemberType Property
+      zh: 只看服务对象的所有属性列表
+  related: [Select-Object, Get-Help, Get-Command]
+
+Tee-Object:
+  category: 管道与对象
+  level: modify
+  summary: 把管道输出“分叉”：一份保存到文件或变量，另一份继续往后面传（别名 tee）。
+  detail: |
+    就像水管里的三通接头，既能把结果存盘留底，又能同时在屏幕上看到或继续做管道处理。
+  params:
+    FilePath: 同时写入的文件路径（会覆盖）。
+    Append: 追加到文件而不是覆盖。
+    Variable: 同时存入指定的变量名（不带 $）。
+  examples:
+    - code: Get-Service | Tee-Object -FilePath .\services.txt | Where-Object Status -eq 'Stopped'
+      zh: 把所有服务保存到 services.txt，同时继续筛选出已停止的服务显示在屏幕上
+  related: [Out-File, Set-Content]
+
+Select-String:
+  category: 文本与数据转换
+  level: safe
+  summary: 在文本或文件中按关键字/正则搜索匹配行（相当于 Linux 的 grep，别名 sls）。
+  detail: |
+    既能搜索管道传来的文本，也能直接用 -Path 搜索一堆日志文件，输出里自带文件名、行号和匹配内容。
+  params:
+    Pattern: 要搜索的关键字或正则表达式。
+    Path: 要搜索的文件路径（支持通配符）。
+    SimpleMatch: 按普通字面文本搜索，不把 . * 等符号当正则。
+    CaseSensitive: 区分大小写。
+    Context: 同时显示匹配行前后的上下文行数（如 -Context 2,3）。
+    NotMatch: 反向筛选，输出不包含匹配内容的行。
+    List: 每个文件只返回第一条匹配结果。
+  examples:
+    - code: Select-String -Path .\logs\*.log -Pattern 'ERROR|Exception'
+      zh: 在 logs 目录所有日志里搜索包含 ERROR 或 Exception 的行
+    - code: ipconfig | Select-String 'IPv4'
+      zh: 从 ipconfig 输出中只找出包含 IPv4 的行
+  notes:
+    - 搜普通带点号或括号的文本时，记得加 -SimpleMatch，避免被当成正则表达式。
+  related: [Get-Content, Where-Object]
+
+Format-Table:
+  category: 格式化与输出
+  level: safe
+  summary: 把结果格式化成对齐的表格显示（别名 ft）。
+  detail: |
+    常用来在终端里美化展示，例如加 -AutoSize 让列宽刚好贴合内容，加 -Wrap 避免长文本被截断成 ...。
+  params:
+    Property: 指定表格显示哪些列（可带计算属性）。
+    AutoSize: 自动调整列宽，尽量紧凑显示。
+    Wrap: 单元格内容太长时自动换行，不截断。
+    GroupBy: 按指定属性分组分段显示表格。
+  examples:
+    - code: Get-Process | Format-Table Name, Id, CPU -AutoSize
+      zh: 以紧凑表格显示进程名、ID 和 CPU
+  notes:
+    - '重要原则：Format-* 命令应该永远放在管道的最后一步！它输出的是“排版格式对象”，不是原始数据对象，接在它后面再 Export-Csv 或 Where-Object 会出错。'
+  related: [Format-List, Select-Object, Out-String]
+
+Format-List:
+  category: 格式化与输出
+  level: safe
+  summary: '把对象以“键 : 值”的竖排列表形式展示全部或指定属性（别名 fl）。'
+  detail: |
+    当表格放不下那么多列、你想看清某个对象的全部字段时，用 | Format-List * 是最爽的办法。
+  params:
+    Property: 指定显示的属性，传 * 表示显示全部属性。
+  examples:
+    - code: Get-Service WinRM | Format-List *
+      zh: 查看 WinRM 服务的所有属性明细
+  notes:
+    - 同 Format-Table，必须放在管道最后一步使用。
+  related: [Format-Table, Get-Member]
+
+Out-String:
+  category: 格式化与输出
+  level: safe
+  summary: 把 PowerShell 对象转换成纯文本字符串。
+  detail: |
+    有时需要把表格结果整块交给剪贴板、日志或外部程序处理，用 Out-String 可以把它转成真正的字符串。
+  params:
+    Width: 指定输出行宽，防止长行被截断。
+    Stream: 逐行输出独立字符串，而不是拼成一大段。
+  examples:
+    - code: Get-Service | Out-String -Width 200 | Set-Clipboard
+      zh: 把服务列表以 200 字符宽度转成纯文本并复制到剪贴板
+  related: [Out-File, Format-Table, Set-Clipboard]
+
+Out-Null:
+  category: 格式化与输出
+  level: safe
+  summary: 丢弃命令的输出，什么也不显示（相当于 Linux 的 > /dev/null）。
+  detail: |
+    脚本里有些命令会打印你并不关心的返回值（比如 New-Item 会返回创建的目录对象），用 | Out-Null 可以让界面保持干净。
+  params:
+    InputObject: 要丢弃的对象（通常通过管道传入）。
+  examples:
+    - code: New-Item -ItemType Directory .\tmp -Force | Out-Null
+      zh: 静默创建 tmp 文件夹，不在屏幕打印创建结果
+  notes:
+    - 在循环里大量丢弃输出时，写 $null = ... 或 > $null 比 | Out-Null 性能更好。
+  related: [Write-Output, Out-String]
+
+Out-GridView:
+  category: 格式化与输出
+  level: safe
+  summary: 弹出一个带搜索框、排序和筛选的可视化表格窗口显示结果（别名 ogv）。
+  detail: |
+    非常惊艳的交互小工具！加 -PassThru 还能在弹窗里勾选几行点确定，把选中的项传回命令行继续处理。
+  params:
+    Title: 设置弹窗标题。
+    PassThru: 允许勾选条目并传回管道下游。
+    Wait: 等待窗口关闭后再继续执行脚本。
+  examples:
+    - code: Get-Process | Out-GridView -Title '选择要查看的进程' -PassThru
+      zh: 在图形窗口中浏览、搜索并勾选进程
+  notes:
+    - 只适用于有桌面界面的 Windows 环境（无头服务器/SSH 不可用）。
+  related: [Format-Table, Select-Object]
+
+Write-Output:
+  category: 格式化与输出
+  level: safe
+  summary: 把文本或对象写入管道输出（别名 echo、write）。
+  detail: |
+    和 Write-Host 不同，Write-Output 产生的是真正的管道数据，可以被变量接住、重定向到文件或传给下一段管道。
+  params:
+    InputObject: 要输出的对象或文本。
+    NoEnumerate: 输出集合本身而不把元素拆开。
+  examples:
+    - code: Write-Output "Hello, $env:USERNAME"
+      zh: 输出一条包含当前用户名的问候语（可进入管道）
+  notes:
+    - 在 PowerShell 中直接写一个字符串 "Hello" 或变量 $x，效果等同于 Write-Output。
+  related: [Write-Host, Write-Verbose, Write-Error]
+
+Write-Host:
+  category: 格式化与输出
+  level: safe
+  summary: 直接把彩色提示文字打印到屏幕上（不进入管道）。
+  detail: |
+    适合在脚本里给使用者看“正在执行…”、“已完成！”这类彩色状态提示。
+  params:
+    Object: 要显示的文字。
+    ForegroundColor: 文字颜色（如 Green、Yellow、Red、Cyan）。
+    BackgroundColor: 背景颜色。
+    NoNewline: 打印后不换行。
+  examples:
+    - code: Write-Host '部署完成！' -ForegroundColor Green
+      zh: 在屏幕打印绿色的“部署完成！”提示
+  notes:
+    - '易错点：Write-Host 的内容不能被管道 | 接收，也无法直接赋值给变量（$x = Write-Host "hi" 得到的是空值）。想传递数据请用 Write-Output。'
+  related: [Write-Output, Read-Host]
+
+Write-Error:
+  category: 格式化与输出
+  level: safe
+  summary: 输出一条非终止错误消息（写入错误流 2）。
+  detail: |
+    脚本里用来报告错误状态，默认会以红色报错文字显示，并记录到 $Error 变量中。
+  params:
+    Message: 错误提示内容。
+    ErrorAction: 可设为 Stop 直接终止脚本。
+  examples:
+    - code: Write-Error '找不到配置文件'
+      zh: 发出一条错误消息
+  related: [Write-Output, Write-Verbose]
+
+Write-Verbose:
+  category: 格式化与输出
+  level: safe
+  summary: 输出调试/过程详细信息，默认隐藏，只有加了 -Verbose 才会显示。
+  detail: |
+    写脚本时比到处塞 Write-Host 更专业，平时安静运行，排错时打开 -Verbose 就能看到详细步骤。
+  params:
+    Message: 详细说明文字。
+  examples:
+    - code: Write-Verbose '正在连接服务器...' -Verbose
+      zh: 立即显示一条黄色详细日志
+  related: [Write-Output, Write-Host]
+
+Read-Host:
+  category: 格式化与输出
+  level: safe
+  summary: 在终端提示用户输入一行文字并读取回来。
+  detail: |
+    交互式脚本里用来询问用户确认或输入密码（加 -AsSecureString 隐藏输入回显）。
+  params:
+    Prompt: 显示给用户的提示文字（会自动在末尾加冒号）。
+    AsSecureString: 把输入作为密码隐藏显示并返回 SecureString 对象。
+  examples:
+    - code: $name = Read-Host '请输入你的名字'
+      zh: 提示用户输入并把结果存入变量 $name
+  related: [Write-Host, Get-Credential]
+
+ConvertTo-Json:
+  category: 文本与数据转换
+  level: safe
+  summary: 把 PowerShell 对象转换成 JSON 字符串。
+  detail: |
+    常用于调用 REST API 的请求体，或把结果导出成结构化配置文件。
+  params:
+    Depth: 最大嵌套层数（大坑：默认只有 2 层！建议手动设大如 -Depth 10）。
+    Compress: 压缩成一行紧凑 JSON，去掉缩进和换行。
+  examples:
+    - code: Get-Service | Select-Object Name, Status | ConvertTo-Json -Depth 4
+      zh: 把服务名称和状态转成最多 4 层嵌套的 JSON 文本
+  notes:
+    - '经典大坑：ConvertTo-Json 的 -Depth 默认值只有 2，超过 2 层的对象属性会被截断成类型名字符串！写配置文件或 API 时请记得加 -Depth 10。'
+  related: [ConvertFrom-Json, Export-Csv]
+
+ConvertFrom-Json:
+  category: 文本与数据转换
+  level: safe
+  summary: 把 JSON 字符串解析成 PowerShell 对象（方便用点号 . 访问字段）。
+  detail: |
+    配合 Get-Content -Raw 读取本地 JSON 文件，或者解析接口返回的数据。
+  params:
+    InputObject: 要解析的 JSON 字符串。
+  examples:
+    - code: (Get-Content .\package.json -Raw | ConvertFrom-Json).version
+      zh: 读取 package.json 并提取其中的 version 字段
+  notes:
+    - Invoke-RestMethod 会自动帮你做 ConvertFrom-Json；在 PowerShell 5.1 中若需转成哈希表（-AsHashtable）不支持，该参数是 PowerShell 7 新增的。
+  related: [ConvertTo-Json, Get-Content, Invoke-RestMethod]
+
+Import-Csv:
+  category: 文本与数据转换
+  level: safe
+  summary: 读取 CSV 表格文件并转成 PowerShell 对象列表（别名 ipcsv）。
+  detail: |
+    会把第一行表头自动变成属性名，之后就能用 Where-Object / ForEach-Object 轻松批量处理表格数据。
+  params:
+    Path: CSV 文件路径。
+    Delimiter: 列分隔符（默认逗号 ,）。
+    Encoding: 文件编码（中文 CSV 常用 -Encoding UTF8）。
+  examples:
+    - code: Import-Csv .\users.csv -Encoding UTF8 | Where-Object Department -eq 'IT'
+      zh: 读取 users.csv 并筛选出 IT 部门的记录
+  related: [Export-Csv, ConvertTo-Csv]
+
+Export-Csv:
+  category: 文本与数据转换
+  level: modify
+  summary: 把 PowerShell 对象导出成 CSV 表格文件（可用 Excel 打开，别名 epcsv）。
+  detail: |
+    最适合把查询结果存成表格分享给别人。注意在 5.1 里几乎每次都要加 -NoTypeInformation。
+  params:
+    Path: 输出的 CSV 文件路径。
+    NoTypeInformation: '去掉文件第一行多余的 #TYPE 类型信息（5.1 必加！）。'
+    Encoding: 文件编码（中文 Excel 打开建议 UTF8，5.1 默认 ASCII 会丢中文！）。
+    Append: 追加行到已有 CSV 文件。
+    Delimiter: 分隔符（默认逗号 ,）。
+  examples:
+    - code: Get-Process | Select-Object Name, Id, CPU | Export-Csv .\procs.csv -NoTypeInformation -Encoding UTF8
+      zh: 把进程列表导出成干净的 UTF-8 CSV 文件
+  notes:
+    - 'Windows PowerShell 5.1 两大必加参数：-NoTypeInformation（否则第一行有垃圾 #TYPE）和 -Encoding UTF8（默认 ASCII 会把中文全变成问号）。PowerShell 7 已默认去掉 #TYPE 且默认 UTF-8。'
+  related: [Import-Csv, ConvertTo-Csv, Out-File]
+
+ConvertTo-Csv:
+  category: 文本与数据转换
+  level: safe
+  summary: 把对象转成 CSV 格式的文本行（不写文件，只输出到管道）。
+  detail: |
+    和 Export-Csv 类似，但结果直接输出成字符串，方便再做二次处理或复制到剪贴板。
+  params:
+    NoTypeInformation: '去掉第一行 #TYPE 说明（5.1 推荐）。'
+    Delimiter: 指定分隔符。
+  examples:
+    - code: Get-Service | Select-Object -First 5 Name, Status | ConvertTo-Csv -NoTypeInformation
+      zh: 把前 5 个服务转换成 CSV 字符串打印在屏幕上
+  related: [Export-Csv, Import-Csv, ConvertTo-Json]
+
+Get-Unique:
+  category: 文本与数据转换
+  level: safe
+  summary: 去除连续重复的项（别名 gu）。
+  detail: |
+    和 Linux 的 uniq 一样，它只能去掉“紧挨着的重复项”，所以几乎总是先 Sort-Object 再接 Get-Unique。
+  params:
+    AsString: 按字符串值比较去重。
+    OnType: 按对象类型去重。
+  examples:
+    - code: Get-Content .\names.txt | Sort-Object | Get-Unique
+      zh: 先排序再去重，得到唯一的名字列表
+  notes:
+    - 如果不先排序，分散在不同位置的重复项不会被去掉！也可以直接用 Sort-Object -Unique 一步完成。
+  related: [Sort-Object, Select-Object]
+
+New-Object:
+  category: 变量与会话
+  level: safe
+  summary: 创建一个 .NET 对象或 COM 对象实例。
+  detail: |
+    AI 写高级 PowerShell 脚本时经常用来创建 List、WebClient、Excel COM 对象或带字段的 PSCustomObject。
+  params:
+    TypeName: 要创建的 .NET 类型名（如 System.Net.WebClient）。
+    ComObject: 要创建的 COM 组件名（如 WScript.Shell）。
+    Property: 直接用哈希表给新对象的属性赋值。
+    ArgumentList: 传给构造函数的参数列表。
+  examples:
+    - code: (New-Object System.Net.WebClient).DownloadString('https://example.com')
+      zh: 用 .NET WebClient 拉取网页文本（常见于旧式 5.1 脚本）
+    - code: New-Object -TypeName PSObject -Property @{ Name = 'Alice'; Score = 95 }
+      zh: 创建一个包含 Name 和 Score 字段的自定义对象
+  notes:
+    - 注意：如果创建出来的对象是 WebClient 并接 | Invoke-Expression，属于高危下载执行模式！
+  related: [Add-Type, Get-Member]
+
+Get-Date:
+  category: 系统与硬件
+  level: safe
+  summary: 获取当前日期和时间，或按指定格式输出时间戳。
+  detail: |
+    写备份脚本生成带日期的文件名时非常顺手。
+  params:
+    Format: .NET 日期格式字符串（如 'yyyy-MM-dd_HHmmss'）。
+    UFormat: Unix 风格格式化字符串（如 '%Y-%m-%d'）。
+    Date: 指定某个日期字符串进行解析或计算。
+  examples:
+    - code: Get-Date -Format 'yyyy-MM-dd_HHmmss'
+      zh: 生成如 2026-12-30_190500 这样的时间戳字符串
+    - code: (Get-Date).AddDays(-7)
+      zh: 计算 7 天前的时间点（常用于筛选旧日志）
+  related: [Start-Sleep]
+
+Start-Sleep:
+  category: 变量与会话
+  level: safe
+  summary: 让脚本暂停等待指定秒数或毫秒数（别名 sleep）。
+  detail: |
+    常用于等待服务启动、轮询任务状态或避免请求太频繁。
+  params:
+    Seconds: 暂停的秒数（支持小数，如 0.5）。
+    Milliseconds: 暂停的毫秒数。
+  examples:
+    - code: Start-Sleep -Seconds 5
+      zh: 暂停等待 5 秒
+  related: [Wait-Process, Get-Date]
+
+Get-Random:
+  category: 变量与会话
+  level: safe
+  summary: 生成随机数，或从集合里随机抽选元素。
+  detail: |
+    不需要写复杂代码就能生成测试数字、随机抽奖或随机选一项。
+  params:
+    Minimum: 最小值（包含）。
+    Maximum: 最大值（不包含！）。
+    InputObject: 要从中随机抽取的数组/集合。
+    Count: 抽取几个不重复的元素。
+  examples:
+    - code: Get-Random -Minimum 1 -Maximum 101
+      zh: 生成 1 到 100 之间的随机整数（注意上限不包含）
+    - code: "'a','b','c' | Get-Random"
+      zh: 从列表中随机抽一个元素
+  related: [Get-Date]
+
+Set-Clipboard:
+  category: 变量与会话
+  level: modify
+  summary: 把文本或命令输出写入系统剪贴板（别名 scb）。
+  detail: |
+    免得在终端里用鼠标拖拽复制长结果，直接管道一接就能 Ctrl+V 粘贴到别处。
+  params:
+    Value: 要写入剪贴板的文本。
+    Append: 追加到现有剪贴板内容后面。
+    Path: 读取文件内容写入剪贴板。
+  examples:
+    - code: Get-FileHash .\app.exe | Select-Object -ExpandProperty Hash | Set-Clipboard
+      zh: 计算文件哈希并直接把哈希字符串复制到剪贴板
+  notes:
+    - 注意：Set-Clipboard 会覆盖你剪贴板里原有的内容。
+  related: [Get-Clipboard, Out-String]
+
+Get-Clipboard:
+  category: 变量与会话
+  level: safe
+  summary: 读取当前系统剪贴板中的文本内容（别名 gcb）。
+  detail: |
+    常用于直接处理你刚复制下来的一段文本或 URL 列表。
+  params:
+    Format: 指定读取格式（Text、FileDropList、Image 等）。
+    Raw: 作为单个字符串返回（不拆成行数组）。
+  examples:
+    - code: Get-Clipboard | ConvertFrom-Json
+      zh: 把剪贴板里的 JSON 文本直接解析成对象
+  related: [Set-Clipboard]

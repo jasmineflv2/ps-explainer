@@ -1,0 +1,87 @@
+# 危险命令识别规则（在整行拆解时叠加到命令基础风险等级之上）
+# match 字段说明：
+#   cmd: 命令全名（大小写不敏感）
+#   all_params: 这些官方参数名必须同时出现
+#   any_params: 出现其中任意一个官方参数名即可
+#   raw_regex: 对整条命令文本做正则匹配（忽略大小写）
+# level: danger（高危不可逆） | modify（会修改系统或文件）
+# reason: 给初学者看的警示说明
+
+rules:
+  - level: danger
+    cmd: Remove-Item
+    all_params: [Recurse, Force]
+    reason: 强制递归删除：会连同所有子文件夹和只读/隐藏文件直接删除，不进回收站且几乎无法恢复！建议先加 -WhatIf 预览。
+  - level: danger
+    cmd: Remove-Item
+    any_params: [Recurse]
+    reason: 递归删除：会一并删除目录内的全部子文件夹和文件，且不进回收站。请确认路径无误，建议先加 -WhatIf。
+  - level: danger
+    raw_regex: '\b(iex|Invoke-Expression)\b.*(\b(iwr|irm|Invoke-WebRequest|Invoke-RestMethod|curl|wget)\b|DownloadString|DownloadFile|Net\.WebClient)'
+    reason: 远程下载并直接执行脚本！来源不明时非常危险（可能中木马或被篡改系统），务必先单独下载查看脚本内容。
+  - level: danger
+    raw_regex: '(\b(iwr|irm|Invoke-WebRequest|Invoke-RestMethod|curl|wget)\b|DownloadString).*\|.*\b(iex|Invoke-Expression)\b'
+    reason: 远程下载并直接通过管道执行！请只对完全信任的官方项目使用，最好先打开 URL 看一眼脚本内容。
+  - level: danger
+    cmd: Set-ExecutionPolicy
+    raw_regex: '-(ExecutionPolicy\s+)?(Bypass|Unrestricted)\b|\b(Bypass|Unrestricted)\b'
+    reason: 将脚本执行策略放宽为 Bypass/Unrestricted，允许直接运行未签名脚本。如只运行一次，建议加上 -Scope Process 仅对当前窗口生效。
+  - level: danger
+    cmd: Format-Volume
+    reason: 格式化磁盘卷，会彻底清空该分区的所有数据！
+  - level: danger
+    cmd: Clear-Disk
+    reason: 清除整块磁盘的分区和数据！
+  - level: danger
+    cmd: Stop-Computer
+    reason: 会直接关闭计算机，未保存的工作可能丢失。
+  - level: danger
+    cmd: Restart-Computer
+    reason: 会立即重启计算机，未保存的工作可能丢失。
+  - level: danger
+    cmd: Set-MpPreference
+    raw_regex: 'DisableRealtimeMonitoring\s+\$true|DisableIOAVProtection\s+\$true|DisableBehaviorMonitoring\s+\$true|DisableScriptScanning\s+\$true'
+    reason: 关闭 Windows Defender 安全防护，会让系统暴露在恶意软件风险下！
+  - level: danger
+    cmd: Add-MpPreference
+    any_params: [ExclusionPath, ExclusionExtension, ExclusionProcess]
+    reason: 给 Windows Defender 添加排除项，该路径/进程的文件将不再受杀软扫描保护。
+  - level: danger
+    raw_regex: '\b(Remove-Item|Clear-Content|Set-Item|Remove-ItemProperty)\b.*\b(HKLM|HKCU|Registry):'
+    reason: 正在修改或删除 Windows 注册表，误操作可能导致程序或系统异常！建议先备份。
+  - level: danger
+    raw_regex: '\bRemove-Item\b.*(-Path\s+)?["'']?[A-Za-z]:\\["'']?(\s|$)|/\*'
+    reason: 删除路径疑似指向盘符根目录或包含通配符，风险极高，务必仔细核对！
+  - level: danger
+    raw_regex: '\bpowershell(\.exe)?\b.*\s-(e|en|enc|enco|encodedcommand)\b'
+    reason: 使用 -EncodedCommand 执行 Base64 编码命令，会隐藏真实内容，常见于混淆或恶意脚本。执行前请先解码检查！
+  - level: danger
+    raw_regex: '\brobocopy(\.exe)?\b.*\s/(MIR|PURGE)\b'
+    reason: robocopy /MIR 或 /PURGE 会删除目标文件夹中“源里没有”的所有文件！建议先加 /L 演练预览。
+  - level: danger
+    raw_regex: '\breg(\.exe)?\s+(delete|add)\b'
+    reason: 直接修改或删除 Windows 注册表，误操作可能影响系统稳定性，建议先用 reg export 备份。
+  - level: danger
+    raw_regex: '\bcertutil(\.exe)?\b.*-urlcache\b'
+    reason: certutil -urlcache 会从网络下载文件，常被恶意脚本用来绕过防护。
+  - level: danger
+    raw_regex: '\bgit\s+(reset\s+--hard|clean\s+-[a-z]*f|push\s+.*(-f|--force))\b'
+    reason: 该 Git 命令会永久丢弃本地未提交改动或强行覆盖远程提交历史！
+  - level: danger
+    raw_regex: '\bwsl(\.exe)?\s+--unregister\b'
+    reason: 注销 WSL 发行版会彻底删除该 Linux 环境中的所有文件和数据！
+  - level: danger
+    raw_regex: '\bvssadmin(\.exe)?\s+delete\s+shadows\b'
+    reason: 删除卷影副本会清除系统还原点，勒索软件常用此手法阻止恢复。
+  - level: danger
+    raw_regex: '\b(diskpart|format\.exe|bcdedit)\b'
+    reason: 涉及磁盘分区、格式化或启动配置，误操作会导致数据丢失或无法开机！
+  - level: modify
+    raw_regex: '-Confirm:\s*\$false\b'
+    reason: 使用了 -Confirm:$false 跳过安全确认提示，命令会直接执行而不再询问你。
+  - level: modify
+    raw_regex: '\bStart-Process\b.*-Verb\s+RunAs\b'
+    reason: 会请求管理员权限（UAC 弹窗）运行程序，请确认目标程序可信。
+  - level: modify
+    raw_regex: '\bsetx(\.exe)?\s+PATH\b'
+    reason: setx 修改 PATH 有 1024 字符长度限制，直接追加可能截断并破坏现有 PATH 环境变量！

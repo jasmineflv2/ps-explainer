@@ -1,0 +1,117 @@
+# PowerShell 官方批准动词（Get-Verb）中文含义
+# level: safe=通常只读，不改变系统 | modify=会改变系统、文件或会话状态
+# 注意：这只是基于动词的大致判断，具体命令仍以其实际行为为准。
+
+# ===== Common（通用） =====
+Add: { zh: 添加, level: modify, desc: 向某个容器或集合中添加新内容。 }
+Clear: { zh: 清空, level: modify, desc: 清除内容但保留容器本身，如清空文件内容或变量值。 }
+Close: { zh: 关闭, level: modify, desc: 关闭已打开的资源，如连接或窗口。 }
+Copy: { zh: 复制, level: modify, desc: 把内容复制到另一个位置，会生成新的文件或项。 }
+Enter: { zh: 进入, level: safe, desc: 进入某个环境或会话，如进入远程会话。 }
+Exit: { zh: 退出, level: safe, desc: 退出当前环境或会话。 }
+Find: { zh: 查找, level: safe, desc: 在一组对象中查找符合条件的项，只读。 }
+Format: { zh: 格式化输出, level: safe, desc: 把对象排版成表格、列表等便于阅读的形式，只影响显示。 }
+Get: { zh: 获取, level: safe, desc: 读取/查询信息，一般不会修改任何东西。 }
+Hide: { zh: 隐藏, level: safe, desc: 让某个资源不可见，通常只影响界面显示。 }
+Join: { zh: 合并/拼接, level: safe, desc: 把多个部分拼接成一个整体，如拼接路径。 }
+Lock: { zh: 锁定, level: modify, desc: 锁定资源以防止被他人访问或修改。 }
+Move: { zh: 移动, level: modify, desc: 把内容从一个位置移到另一个位置，原位置不再保留。 }
+New: { zh: 新建, level: modify, desc: 创建新的资源，如文件、文件夹、用户或对象。 }
+Open: { zh: 打开, level: safe, desc: 打开某个资源以便访问或使用。 }
+Optimize: { zh: 优化, level: modify, desc: 提升资源性能，如整理磁盘碎片，会修改资源。 }
+Pop: { zh: 弹出, level: safe, desc: 从栈顶取出一项，如返回之前保存的目录位置。 }
+Push: { zh: 压入, level: safe, desc: 把一项放入栈顶，如保存当前目录位置后切换。 }
+Redo: { zh: 重做, level: modify, desc: 重新执行刚被撤销的操作。 }
+Remove: { zh: 删除, level: modify, desc: 删除资源，如文件、文件夹或注册表项，通常不可恢复。 }
+Rename: { zh: 重命名, level: modify, desc: 修改资源的名称。 }
+Reset: { zh: 重置, level: modify, desc: 把资源恢复到初始状态。 }
+Resize: { zh: 调整大小, level: modify, desc: 改变资源的大小，如调整分区大小。 }
+Search: { zh: 搜索, level: safe, desc: 创建对资源的搜索引用或在其中搜索，只读。 }
+Select: { zh: 选择, level: safe, desc: 从数据中挑选出指定的对象或属性。 }
+Set: { zh: 设置, level: modify, desc: 修改已有资源的值或配置，或覆盖写入内容。 }
+Show: { zh: 显示, level: safe, desc: 把资源展示给用户看。 }
+Skip: { zh: 跳过, level: safe, desc: 跳过序列中的某些项。 }
+Split: { zh: 拆分, level: safe, desc: 把一个整体拆成多个部分，如拆分路径。 }
+Step: { zh: 单步, level: safe, desc: 移动到序列中的下一项，常用于调试单步执行。 }
+Switch: { zh: 切换, level: modify, desc: 在两个资源或状态之间切换。 }
+Undo: { zh: 撤销, level: modify, desc: 把资源恢复到上一次操作之前的状态。 }
+Unlock: { zh: 解锁, level: modify, desc: 解除对资源的锁定。 }
+Watch: { zh: 监视, level: safe, desc: 持续观察资源的变化。 }
+
+# ===== Communications（通信） =====
+Connect: { zh: 连接, level: modify, desc: 建立与源和目标之间的连接。 }
+Disconnect: { zh: 断开连接, level: modify, desc: 断开已建立的连接。 }
+Read: { zh: 读取, level: safe, desc: 从输入源读取信息，如读取用户输入。 }
+Receive: { zh: 接收, level: safe, desc: 接收发送过来的信息或后台作业的结果。 }
+Send: { zh: 发送, level: modify, desc: 把信息发送到目标，如发送邮件或网络消息。 }
+Write: { zh: 写出, level: safe, desc: 把信息写到输出目标，常见如屏幕或输出流；少数命令会写入日志等。 }
+
+# ===== Data（数据） =====
+Backup: { zh: 备份, level: modify, desc: 复制数据存为备份，会生成备份文件。 }
+Checkpoint: { zh: 创建检查点, level: modify, desc: 为数据或系统状态创建快照（还原点）。 }
+Compare: { zh: 比较, level: safe, desc: 比较两组数据的差异，只读。 }
+Compress: { zh: 压缩, level: modify, desc: 把数据压缩，如生成 zip 文件。 }
+Convert: { zh: 转换, level: safe, desc: 在不同格式或类型之间转换数据。 }
+ConvertFrom: { zh: 从…转换, level: safe, desc: 把某种格式（如 JSON、CSV）的文本转换成对象。 }
+ConvertTo: { zh: 转换为, level: safe, desc: 把对象转换成某种格式（如 JSON、CSV、HTML）的文本。 }
+Dismount: { zh: 卸载, level: modify, desc: 把已挂载的磁盘镜像或驱动器卸下。 }
+Edit: { zh: 编辑, level: modify, desc: 修改资源中的内容。 }
+Expand: { zh: 展开/解压, level: modify, desc: 把压缩数据还原，如解压 zip 到文件夹。 }
+Export: { zh: 导出, level: modify, desc: 把数据导出保存到文件等外部位置。 }
+Group: { zh: 分组, level: safe, desc: 按某个属性把对象归类分组。 }
+Import: { zh: 导入, level: modify, desc: 从外部文件读入数据或把模块加载到当前会话。 }
+Initialize: { zh: 初始化, level: modify, desc: 让资源准备好可用，如初始化磁盘（可能清空数据）。 }
+Limit: { zh: 限制, level: modify, desc: 对资源施加限制或配额。 }
+Merge: { zh: 合并, level: modify, desc: 把多个数据源合并成一个。 }
+Mount: { zh: 挂载, level: modify, desc: 把磁盘镜像或驱动器挂接到系统中使用。 }
+Out: { zh: 输出到, level: modify, desc: 把数据送往某个目标，如屏幕、打印机或文件（Out-File 会写文件）。 }
+Publish: { zh: 发布, level: modify, desc: 把资源发布出去供他人使用。 }
+Restore: { zh: 还原, level: modify, desc: 把资源恢复到之前保存的状态，会覆盖当前状态。 }
+Save: { zh: 保存, level: modify, desc: 把数据保存下来，避免丢失。 }
+Sync: { zh: 同步, level: modify, desc: 让两个或多个资源保持一致。 }
+Unpublish: { zh: 取消发布, level: modify, desc: 撤回已发布的资源。 }
+Update: { zh: 更新, level: modify, desc: 把资源更新到最新状态或新版本。 }
+
+# ===== Diagnostic（诊断） =====
+Debug: { zh: 调试, level: safe, desc: 检查资源以诊断问题。 }
+Measure: { zh: 测量/统计, level: safe, desc: 计算资源的数量、大小、耗时等指标。 }
+Ping: { zh: 探测, level: safe, desc: 测试目标是否可达。 }
+Repair: { zh: 修复, level: modify, desc: 把损坏的资源修复到可用状态。 }
+Resolve: { zh: 解析, level: safe, desc: 把简写或通配符解析成完整信息，如解析路径或域名。 }
+Test: { zh: 测试, level: safe, desc: 检验资源是否存在或是否正常，通常返回真/假。 }
+Trace: { zh: 跟踪, level: safe, desc: 跟踪记录资源的活动过程。 }
+
+# ===== Lifecycle（生命周期） =====
+Approve: { zh: 批准, level: modify, desc: 确认或同意某个资源或请求。 }
+Assert: { zh: 断言, level: safe, desc: 确认资源处于预期状态。 }
+Build: { zh: 构建, level: modify, desc: 根据输入生成产物，如编译构建。 }
+Complete: { zh: 完成, level: modify, desc: 结束一个正在进行的操作。 }
+Confirm: { zh: 确认, level: safe, desc: 核实资源或操作的状态。 }
+Deny: { zh: 拒绝, level: modify, desc: 拒绝某个资源或请求。 }
+Deploy: { zh: 部署, level: modify, desc: 把应用或网站发布到目标环境。 }
+Disable: { zh: 禁用, level: modify, desc: 让资源停止工作或不可用。 }
+Enable: { zh: 启用, level: modify, desc: 让资源开始工作或变为可用。 }
+Install: { zh: 安装, level: modify, desc: 把软件、模块等安装到系统中。 }
+Invoke: { zh: 调用/执行, level: modify, desc: 执行某个操作或命令，具体效果取决于被执行的内容。 }
+Register: { zh: 注册, level: modify, desc: 在系统中登记一个资源，如计划任务或事件。 }
+Request: { zh: 请求, level: modify, desc: 申请某个资源，如申请证书。 }
+Restart: { zh: 重启, level: modify, desc: 先停止再启动资源，如重启服务或电脑。 }
+Resume: { zh: 恢复运行, level: modify, desc: 让已暂停的资源继续运行。 }
+Start: { zh: 启动, level: modify, desc: 启动进程、服务或其他操作。 }
+Stop: { zh: 停止, level: modify, desc: 停止正在运行的进程、服务等。 }
+Submit: { zh: 提交, level: modify, desc: 把资源提交以供审批或处理。 }
+Suspend: { zh: 暂停, level: modify, desc: 暂时挂起资源，之后可恢复。 }
+Uninstall: { zh: 卸载, level: modify, desc: 把已安装的软件或模块从系统中移除。 }
+Unregister: { zh: 取消注册, level: modify, desc: 从系统中移除已登记的资源。 }
+Wait: { zh: 等待, level: safe, desc: 暂停直到某个事件发生或资源就绪。 }
+
+# ===== Security（安全） =====
+Block: { zh: 阻止, level: modify, desc: 限制对资源的访问。 }
+Grant: { zh: 授予, level: modify, desc: 授予对资源的访问权限。 }
+Protect: { zh: 保护, level: modify, desc: 加密或以其他方式保护资源。 }
+Revoke: { zh: 撤销权限, level: modify, desc: 收回对资源的访问权限。 }
+Unblock: { zh: 解除阻止, level: modify, desc: 取消对资源的访问限制，如解除下载文件的锁定标记。 }
+Unprotect: { zh: 解除保护, level: modify, desc: 解密或移除对资源的保护。 }
+
+# ===== Other（其他） =====
+Use: { zh: 使用, level: modify, desc: 使用或引入某个资源（如事务）来完成操作。 }

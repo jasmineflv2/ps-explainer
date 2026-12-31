@@ -1,0 +1,698 @@
+Get-Process:
+  category: 进程与服务
+  level: safe
+  summary: 查看当前正在运行的进程（别名 ps、gps）。
+  detail: |
+    类似任务管理器的命令行版，返回含 Name、Id、CPU、WS（内存字节）等属性的对象，常和 Sort-Object、Where-Object、Stop-Process 配合使用。
+  params:
+    Name: 按进程名筛选（不带 .exe，支持通配符如 chrome*）。
+    Id: 按进程 ID（PID）查找。
+    IncludeUserName: 显示进程所属用户名（需要管理员权限）。
+    FileVersionInfo: 显示对应可执行文件的版本和公司信息。
+  examples:
+    - code: Get-Process | Sort-Object WS -Descending | Select-Object -First 10 Name, Id, WS
+      zh: 查看内存占用最高的 10 个进程
+    - code: Get-Process -Name node* -ErrorAction SilentlyContinue
+      zh: 查找所有名字以 node 开头的进程，没找到也不报错
+  notes:
+    - 进程名不要写 .exe 后缀（写 notepad 而不是 notepad.exe）。
+  related: [Stop-Process, Start-Process, Wait-Process]
+
+Stop-Process:
+  category: 进程与服务
+  level: modify
+  summary: 结束（杀掉）指定的进程（别名 kill、spps）。
+  detail: |
+    可以按进程名或 PID 结束进程，也常直接接在 Get-Process 的管道后面批量关闭程序。
+  params:
+    Name: 进程名（不带 .exe）。
+    Id: 进程 ID（PID）。
+    Force: 强制结束进程（未保存的内容会直接丢失）。
+    InputObject: 接收来自 Get-Process 的进程对象。
+  examples:
+    - code: Stop-Process -Name notepad -Force
+      zh: 强制关闭所有记事本进程
+    - code: Stop-Process -Id 12345
+      zh: 按 PID 结束编号为 12345 的进程
+  notes:
+    - 结束系统关键进程可能导致蓝屏或系统异常；用 -Name 之前最好先 Get-Process 看清会命中哪些进程。
+  related: [Get-Process, Start-Process]
+
+Start-Process:
+  category: 进程与服务
+  level: modify
+  summary: 启动程序、打开文件或网址，支持提权（管理员运行）和等待结束（别名 start、saps）。
+  detail: |
+    AI 生成的命令里非常常用它来做两件事：用 -Verb RunAs 请求管理员权限启动程序，或者用 -Wait -NoNewWindow 在脚本里同步运行安装器。
+  params:
+    FilePath: 要运行的程序路径、文件或网址。
+    ArgumentList: 传给程序的启动参数。
+    Verb: 操作动作，最常见的是 RunAs（以管理员身份运行，会弹 UAC）。
+    WorkingDirectory: 指定工作目录。
+    Wait: 等待该程序退出后，PowerShell 才继续往下执行。
+    NoNewWindow: 在当前控制台窗口里运行，不弹出新黑框。
+    WindowStyle: 窗口模式：Normal、Minimized、Maximized、Hidden（隐藏需警惕）。
+    PassThru: 返回启动的进程对象，方便获取 PID 或 ExitCode。
+  examples:
+    - code: Start-Process powershell -Verb RunAs
+      zh: 以管理员身份新开一个 Windows PowerShell 窗口
+    - code: Start-Process .\setup.exe -ArgumentList '/S' -Wait
+      zh: 静默运行安装程序 setup.exe，并等它安装完成
+  notes:
+    - 若命令里出现 -WindowStyle Hidden，务必确认程序来源可信。
+    - -Verb RunAs 不能和 -NoNewWindow 同时使用。
+  related: [Stop-Process, Get-Process, Invoke-Item]
+
+Wait-Process:
+  category: 进程与服务
+  level: safe
+  summary: 暂停等待指定进程退出后再继续。
+  detail: |
+    当某个后台程序已经在运行、你想等它彻底关闭后再清理文件或重启时非常有用。
+  params:
+    Name: 等待的进程名。
+    Id: 等待的进程 PID。
+    Timeout: 最多等待多少秒（超时报错）。
+  examples:
+    - code: Wait-Process -Name notepad -Timeout 60
+      zh: 最多等待 60 秒直到记事本关闭
+  related: [Get-Process, Start-Process, Start-Sleep]
+
+Get-Service:
+  category: 进程与服务
+  level: safe
+  summary: 查看 Windows 系统服务列表及运行状态（别名 gsv）。
+  detail: |
+    返回 Running/Stopped 状态、服务名（Name）和显示名（DisplayName），常用于排查后台服务是否启动。
+  params:
+    Name: 按服务名筛选（支持通配符）。
+    DisplayName: 按中文/英文显示名筛选。
+    DependentServices: 查看依赖该服务的其他服务。
+  examples:
+    - code: Get-Service | Where-Object Status -eq 'Running'
+      zh: 列出所有正在运行的 Windows 服务
+    - code: Get-Service -Name Spooler
+      zh: 查看打印后台处理服务的状态
+  related: [Start-Service, Stop-Service, Restart-Service, Set-Service]
+
+Start-Service:
+  category: 进程与服务
+  level: modify
+  summary: 启动一个或多个已停止的 Windows 服务（别名 sasv）。
+  detail: |
+    通常需要管理员权限。如果服务启动类型是 Disabled，需要先用 Set-Service 改成 Manual 或 Automatic。
+  params:
+    Name: 服务名。
+    DisplayName: 服务显示名。
+    PassThru: 启动后返回服务对象。
+  examples:
+    - code: Start-Service -Name wuauserv
+      zh: 启动 Windows Update 服务
+  related: [Stop-Service, Restart-Service, Get-Service]
+
+Stop-Service:
+  category: 进程与服务
+  level: modify
+  summary: 停止一个或多个正在运行的 Windows 服务（别名 spsv）。
+  detail: |
+    需要管理员权限。如果其他服务依赖它，需要加上 -Force 才能连带停止。
+  params:
+    Name: 服务名。
+    DisplayName: 服务显示名。
+    Force: 同时停止依赖该服务的其他服务。
+  examples:
+    - code: Stop-Service -Name Spooler -Force
+      zh: 停止打印后台处理服务
+  related: [Start-Service, Restart-Service, Get-Service]
+
+Restart-Service:
+  category: 进程与服务
+  level: modify
+  summary: 重启指定的 Windows 服务（先停再启）。
+  detail: |
+    修改了某个服务配置后，用 Restart-Service 一键生效，需要管理员权限。
+  params:
+    Name: 服务名。
+    Force: 强制重启（即使有依赖服务）。
+  examples:
+    - code: Restart-Service -Name Dnscache -ErrorAction SilentlyContinue
+      zh: 尝试重启 DNS 客户端服务
+  related: [Start-Service, Stop-Service, Get-Service]
+
+Set-Service:
+  category: 进程与服务
+  level: modify
+  summary: 修改 Windows 服务的启动类型（自动/手动/禁用）或状态。
+  detail: |
+    常用来禁用不需要的开机自启服务，或把被禁用的服务恢复成手动启动。需要管理员权限。
+  params:
+    Name: 服务名。
+    StartupType: 启动类型：Automatic、Manual、Disabled、AutomaticDelayedStart。
+    Status: 设置运行状态：Running、Stopped、Paused。
+    Description: 修改服务描述。
+  examples:
+    - code: Set-Service -Name ssh-agent -StartupType Automatic
+      zh: 将 OpenSSH 代理服务设为开机自动启动
+  notes:
+    - 随意禁用系统核心服务可能导致网络、更新或声音异常，修改前请先记住原来的 StartupType。
+  related: [Get-Service, Start-Service, Stop-Service]
+
+Get-ComputerInfo:
+  category: 系统与硬件
+  level: safe
+  summary: 一次性获取操作系统版本、CPU、内存、BIOS 等综合系统信息（别名 gin）。
+  detail: |
+    类似 cmd 的 systeminfo，但返回结构化对象，可以用 -Property 只取关心的字段，速度也快很多。
+  params:
+    Property: 只返回指定的属性名（支持通配符，如 Os*、Cs*）。
+  examples:
+    - code: Get-ComputerInfo -Property OsName, OsVersion, OsBuildNumber
+      zh: 查看 Windows 系统名称、版本号和内部 Build 号
+  notes:
+    - 不带参数运行较慢，推荐配合 -Property 按需查询。
+  related: [Get-CimInstance, Get-HotFix]
+
+Get-CimInstance:
+  category: 系统与硬件
+  level: safe
+  summary: 查询 WMI/CIM 系统硬件与管理信息（Get-WmiObject 的现代替代命令）。
+  detail: |
+    几乎所有底层 Windows 信息（主板型号、CPU、内存条、显卡、电池、BIOS、操作系统等）都能通过它查到。
+    PowerShell 5.1 和 PowerShell 7 都完全支持它！
+  params:
+    ClassName: CIM/WMI 类名，如 Win32_OperatingSystem、Win32_BIOS、Win32_Processor。
+    Filter: 类似 SQL 的筛选条件（如 "Name='chrome.exe'"）。
+    Property: 只返回指定属性，减少查询开销。
+    Namespace: 命名空间（默认 root/cimv2）。
+  examples:
+    - code: Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, LastBootUpTime
+      zh: 查看系统版本和上次开机时间
+    - code: Get-CimInstance Win32_BIOS | Select-Object Manufacturer, SMBIOSBIOSVersion
+      zh: 查看主板 BIOS 厂商和版本号
+  related: [Get-WmiObject, Get-ComputerInfo]
+
+Get-WmiObject:
+  category: 系统与硬件
+  level: safe
+  summary: 旧版 WMI 系统信息查询命令（别名 gwmi，PowerShell 7 已移除）。
+  detail: |
+    AI 经常会在旧教程语料里给出 gwmi / Get-WmiObject。它在 Windows PowerShell 5.1 中依然能用，但在 PowerShell 7 中已被彻底移除，推荐改用 Get-CimInstance。
+  params:
+    Class: WMI 类名，如 Win32_DiskDrive、Win32_Processor。
+    Filter: WQL 筛选条件。
+    Namespace: 命名空间。
+  examples:
+    - code: Get-WmiObject Win32_Processor | Select-Object Name, NumberOfCores
+      zh: 查询 CPU 型号与核心数（仅 5.1 可用）
+  notes:
+    - '版本差异：PowerShell 7 已移除 Get-WmiObject（及别名 gwmi），请改用 Get-CimInstance。'
+  related: [Get-CimInstance, Get-ComputerInfo]
+
+Restart-Computer:
+  category: 系统与硬件
+  level: danger
+  summary: 立即重启计算机（会关闭所有打开的程序）。
+  detail: |
+    执行前请保存所有未保存的工作！在脚本里常配合 -Confirm 防止误触。
+  params:
+    Force: 强制重启，即使有未保存的程序或已登录用户。
+    Delay: 延迟重启的间隔参数（配合 -Wait）。
+  examples:
+    - code: Restart-Computer -Confirm
+      zh: 弹出确认提示后再重启计算机
+  notes:
+    - 加上 -Force 会强制杀掉应用直接重启，未保存文档会丢失！
+  related: [Stop-Computer]
+
+Stop-Computer:
+  category: 系统与硬件
+  level: danger
+  summary: 立即关闭计算机。
+  detail: |
+    直接触发关机，请确保没有正在进行的重要任务或未保存的文件。
+  params:
+    Force: 强制关闭所有程序并关机。
+  examples:
+    - code: Stop-Computer -Confirm
+      zh: 弹窗确认后再关机
+  notes:
+    - 加上 -Force 会丢失未保存数据。
+  related: [Restart-Computer]
+
+Get-EventLog:
+  category: 系统与硬件
+  level: safe
+  summary: 读取经典 Windows 事件日志（Application、System、Security 等，PS7 已移除）。
+  detail: |
+    在 Windows PowerShell 5.1 里查报错日志很顺手，但它查不到现代 Applications and Services Logs，且在 PowerShell 7 中已被移除，建议新脚本改用 Get-WinEvent。
+  params:
+    LogName: 日志名：Application、System、Security。
+    Newest: 只看最近的 N 条。
+    EntryType: 级别：Error、Warning、Information。
+    After: 只看某个时间点之后的日志。
+    Source: 按来源程序名筛选。
+  examples:
+    - code: Get-EventLog -LogName System -EntryType Error -Newest 20
+      zh: 查看系统日志里最近的 20 条错误记录（仅 5.1 可用）
+  notes:
+    - '版本差异：PowerShell 7 已移除 Get-EventLog，请改用 Get-WinEvent。'
+    - 读取 Security 安全日志需要管理员权限。
+  related: [Get-WinEvent]
+
+Get-WinEvent:
+  category: 系统与硬件
+  level: safe
+  summary: 读取所有 Windows 事件日志（现代推荐命令，PS 5.1 和 PS 7 均支持）。
+  detail: |
+    比 Get-EventLog 更快、覆盖日志类型更全，用 -FilterHashtable 筛选效率极高。
+  params:
+    FilterHashtable: 高效筛选哈希表（如 @{LogName='System'; Level=2}，Level 2=错误 3=警告）。
+    LogName: 日志名称。
+    MaxEvents: 最多返回最近 N 条。
+  examples:
+    - code: Get-WinEvent -FilterHashtable @{LogName='System'; Level=2} -MaxEvents 15
+      zh: 读取系统日志中最近的 15 条错误（Level 2=Error）
+  notes:
+    - 常用 Level 值：1=关键(Critical)，2=错误(Error)，3=警告(Warning)，4=信息(Information)。
+  related: [Get-EventLog]
+
+Get-HotFix:
+  category: 系统与硬件
+  level: safe
+  summary: 查看系统已安装的 Windows 更新补丁（KB 编号列表）。
+  detail: |
+    排查某个补丁装没装、或者查看最近更新日期时非常方便。
+  params:
+    Id: 按 KB 编号查找（如 KB5034441）。
+    Description: 按类型筛选（Security Update、Update、Hotfix）。
+  examples:
+    - code: Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 10
+      zh: 查看最近安装的 10 个 Windows 补丁
+  related: [Get-ComputerInfo, Get-CimInstance]
+
+Set-ExecutionPolicy:
+  category: 安全与权限
+  level: modify
+  summary: 修改 PowerShell 运行 .ps1 脚本的安全限制策略。
+  detail: |
+    Windows 默认禁止直接双击或运行 .ps1 脚本（Restricted）。当你运行自己写的脚本或开发工具脚本报错“无法加载文件，因为在此系统上禁止运行脚本”时，AI 经常会让你改这个策略。
+  params:
+    ExecutionPolicy: 策略等级：RemoteSigned（推荐，本地可跑、下载需签名）、Unrestricted、Bypass（完全放行，危险）、Restricted（禁止）。
+    Scope: 生效范围：Process（仅当前窗口，最安全！）、CurrentUser（仅当前用户，免管理员）、LocalMachine（全机，需管理员）。
+    Force: 不弹确认提示直接修改。
+  examples:
+    - code: Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+      zh: 允许当前用户运行本地脚本，网上下来的需签名（日常开发最推荐）
+    - code: Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
+      zh: 仅在当前 PowerShell 窗口临时放行脚本，关掉窗口自动恢复
+  notes:
+    - '安全建议：尽量用 -Scope Process 临时放行，或日常用 RemoteSigned + -Scope CurrentUser。不要长期全局设为 Bypass 或 Unrestricted！'
+    - 执行策略不是防病毒边界（只是防误运行），运行不明脚本前仍需检查内容。
+  related: [Get-ExecutionPolicy, Unblock-File]
+
+Get-ExecutionPolicy:
+  category: 安全与权限
+  level: safe
+  summary: 查看当前的 PowerShell 脚本执行策略。
+  detail: |
+    加 -List 可以看到不同作用域（Process、CurrentUser、LocalMachine、组策略）各自的设置及优先级。
+  params:
+    List: 列出所有作用域的执行策略。
+    Scope: 查看指定作用域的策略。
+  examples:
+    - code: Get-ExecutionPolicy -List
+      zh: 查看所有层级的脚本执行策略
+  related: [Set-ExecutionPolicy]
+
+Unblock-File:
+  category: 安全与权限
+  level: modify
+  summary: 解除从网上下载的文件的“来自其他计算机”锁定标记（Zone.Identifier）。
+  detail: |
+    比放宽执行策略更安全：当你确认某个下载的 .ps1 或 .zip 文件安全时，单独给它“解锁”即可。
+  params:
+    Path: 要解锁的文件路径（支持通配符）。
+    LiteralPath: 字面路径。
+  examples:
+    - code: Unblock-File -Path .\script.ps1
+      zh: 移除 script.ps1 的网络下载锁定标记
+  related: [Set-ExecutionPolicy, Get-FileHash]
+
+Get-Acl:
+  category: 安全与权限
+  level: safe
+  summary: 查看文件、文件夹或注册表项的访问控制权限（ACL / 所有者）。
+  detail: |
+    排查“拒绝访问”错误时，用它来看哪个用户拥有什么读写权限。
+  params:
+    Path: 目标文件、目录或注册表路径。
+    LiteralPath: 字面路径。
+  examples:
+    - code: (Get-Acl .\secret.txt).Access | Format-Table IdentityReference, FileSystemRights, AccessControlType
+      zh: 以表格查看 secret.txt 的权限分配明细
+  related: [Set-Acl]
+
+Set-Acl:
+  category: 安全与权限
+  level: modify
+  summary: 把修改后的访问权限（ACL）应用到文件、文件夹或注册表项。
+  detail: |
+    通常先用 Get-Acl 拿到权限对象、修改规则，再用 Set-Acl 写回去。日常简单改权限也可以用 icacls。
+  params:
+    Path: 目标路径。
+    AclObject: 修改好的 ACL 对象。
+  examples:
+    - code: Get-Acl .\source.txt | Set-Acl .\target.txt
+      zh: 把 source.txt 的权限原样复制应用到 target.txt
+  notes:
+    - 误改系统目录权限可能导致无法正常访问或启动。
+  related: [Get-Acl]
+
+Start-Transcript:
+  category: 变量与会话
+  level: modify
+  summary: 开始把当前 PowerShell 窗口里的所有输入命令和输出文字全程记录到日志文件。
+  detail: |
+    排错或做操作留痕时超好用，记录完成后输入 Stop-Transcript 结束。
+  params:
+    Path: 日志保存路径（不指定则自动保存在文档目录）。
+    Append: 追加到已有日志末尾。
+  examples:
+    - code: Start-Transcript -Path .\session.log -Append
+      zh: 开始记录当前会话的全部命令行输入和输出到 session.log
+  related: [Out-File]
+
+Get-LocalUser:
+  category: 安全与权限
+  level: safe
+  summary: 列出本机 Windows 本地用户账户（Administrator、Guest 等）。
+  detail: |
+    Windows PowerShell 5.1 内置的本地账户管理模块命令。
+  params:
+    Name: 按用户名查找。
+  examples:
+    - code: Get-LocalUser | Select-Object Name, Enabled, LastLogon
+      zh: 查看本机所有账户、是否启用以及上次登录时间
+  related: [New-LocalUser]
+
+New-LocalUser:
+  category: 安全与权限
+  level: modify
+  summary: 在本机创建一个新的 Windows 本地用户账户（需要管理员权限）。
+  detail: |
+    通常先用 Read-Host -AsSecureString 或 ConvertTo-SecureString 准备密码，再传给 -Password。
+  params:
+    Name: 新用户名。
+    Password: 密码（SecureString 对象）。
+    NoPassword: 创建无密码账户（不安全）。
+    Description: 账户备注描述。
+  examples:
+    - code: New-LocalUser -Name 'DevUser' -Password (Read-Host -AsSecureString) -Description '测试账户'
+      zh: 交互输入密码并创建一个名为 DevUser 的本地账户
+  related: [Get-LocalUser, ConvertTo-SecureString]
+
+Get-Credential:
+  category: 安全与权限
+  level: safe
+  summary: 弹出标准的用户名/密码输入框，返回一个安全的凭据对象（PSCredential）。
+  detail: |
+    脚本需要连接远程服务器或共享盘时，用它安全输入密码而不用把明文密码写死在脚本里。
+  params:
+    UserName: 预填的用户名。
+    Message: 弹窗里的提示文字。
+  examples:
+    - code: $cred = Get-Credential -UserName 'admin'
+      zh: 弹窗输入 admin 的密码，并将凭据对象保存到 $cred
+  related: [ConvertTo-SecureString, Enter-PSSession, Invoke-Command]
+
+ConvertTo-SecureString:
+  category: 安全与权限
+  level: safe
+  summary: 把明文或加密文本转换为安全的 SecureString 密码对象。
+  detail: |
+    很多安全类命令（如 New-LocalUser）只接收 SecureString 而不是普通字符串。
+  params:
+    String: 输入的字符串。
+    AsPlainText: 声明输入的是明文（需配合 -Force）。
+    Force: 确认允许把明文转成 SecureString。
+  examples:
+    - code: $pw = ConvertTo-SecureString 'P@ssword123' -AsPlainText -Force
+      zh: 把测试明文字符串转成 SecureString（正式环境避免硬编码密码！）
+  notes:
+    - 不要在脚本或公开仓库里用 -AsPlainText 写死真实密码！
+  related: [Get-Credential, New-LocalUser]
+
+# ===== 以下为 Windows 自带但未在 PowerShell Core 官方文档仓库中收录的常用模块命令 =====
+
+Get-ScheduledTask:
+  undocumented: true
+  module: ScheduledTasks
+  aliases: []
+  category: 系统与硬件
+  level: safe
+  summary: 查看 Windows 计划任务列表及状态。
+  detail: |
+    类似“任务计划程序”的命令行版，可按名称或路径筛选，常用来排查开机自启或定时运行的脚本任务。
+  syntax: Get-ScheduledTask [[-TaskName] <string[]>] [[-TaskPath] <string[]>]
+  params:
+    TaskName: { zh: 按任务名称筛选（支持通配符）。, position: 0 }
+    TaskPath: { zh: 按任务目录筛选（如 \Microsoft\Windows\*）。, position: 1 }
+    State: { zh: 按状态筛选：Ready、Running、Disabled。 }
+  examples:
+    - code: Get-ScheduledTask | Where-Object State -eq 'Running'
+      zh: 查看当前正在运行的计划任务
+  related: [Register-ScheduledTask]
+
+Register-ScheduledTask:
+  undocumented: true
+  module: ScheduledTasks
+  aliases: []
+  category: 系统与硬件
+  level: modify
+  summary: 注册并创建一个新的 Windows 计划任务（常用于定时跑脚本或开机自启）。
+  detail: |
+    通常先用 New-ScheduledTaskAction 和 New-ScheduledTaskTrigger 创建动作和触发器，再交给它注册。
+  syntax: Register-ScheduledTask [-TaskName] <string> -Action <CimInstance[]> [-Trigger <CimInstance[]>] [-Force]
+  params:
+    TaskName: { zh: 新计划任务的名称。, position: 0 }
+    Action: { zh: 任务要执行的动作（由 New-ScheduledTaskAction 创建）。 }
+    Trigger: { zh: 触发时机（由 New-ScheduledTaskTrigger 创建）。 }
+    Principal: { zh: 指定运行身份（如最高权限 RunLevel Highest）。 }
+    Force: { zh: 如果同名任务已存在则直接覆盖。 }
+  examples:
+    - code: Register-ScheduledTask -TaskName 'DailyBackup' -Action $act -Trigger $trg
+      zh: 创建名为 DailyBackup 的计划任务
+  notes:
+    - 许多安全/恶意脚本会利用计划任务实现开机持久化，发现陌生任务时可先查看它的 Action。
+  related: [Get-ScheduledTask]
+
+Get-Disk:
+  undocumented: true
+  module: Storage
+  aliases: []
+  category: 系统与硬件
+  level: safe
+  summary: 列出连接到电脑的所有物理磁盘（硬盘、SSD、U盘）及编号/容量。
+  detail: |
+    只读查看，比打开 diskpart 安全得多。操作分区或格式化前务必先用 Get-Disk 核对编号。
+  syntax: Get-Disk [[-Number] <uint32[]>] [-FriendlyName <string[]>]
+  params:
+    Number: { zh: 按磁盘编号查询（如 0、1）。, position: 0 }
+    FriendlyName: { zh: 按硬盘型号名称筛选。 }
+  examples:
+    - code: Get-Disk | Select-Object Number, FriendlyName, Size, PartitionStyle
+      zh: 列出所有磁盘的编号、型号、大小和分区表类型（GPT/MBR）
+  related: [Get-PhysicalDisk, Get-Volume, Format-Volume]
+
+Get-PhysicalDisk:
+  undocumented: true
+  module: Storage
+  aliases: []
+  category: 系统与硬件
+  level: safe
+  summary: 查看物理硬盘的健康状态、介质类型（SSD/HDD）和接口类型（NVMe/SATA）。
+  detail: |
+    想快速知道电脑里的硬盘是固态还是机械、健康状况是不是 Healthy，跑它就对了。
+  syntax: Get-PhysicalDisk [[-FriendlyName] <string[]>]
+  params:
+    FriendlyName: { zh: 按磁盘名称筛选。, position: 0 }
+  examples:
+    - code: Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus, Size
+      zh: 查看每块硬盘是 SSD 还是 HDD 以及健康状态
+  related: [Get-Disk, Get-Volume]
+
+Get-Volume:
+  undocumented: true
+  module: Storage
+  aliases: []
+  category: 系统与硬件
+  level: safe
+  summary: 查看所有磁盘分区/卷的盘符、文件系统（NTFS/FAT32/exFAT）和剩余空间。
+  detail: |
+    只读命令，用来快速看 C 盘、D 盘、U 盘还剩多少空间。
+  syntax: Get-Volume [[-DriveLetter] <char[]>] [-FriendlyName <string[]>]
+  params:
+    DriveLetter: { zh: 指定盘符（不带冒号，如 C、D）。, position: 0 }
+    FriendlyName: { zh: 按卷标筛选。 }
+  examples:
+    - code: Get-Volume | Where-Object DriveLetter | Select-Object DriveLetter, FileSystem, SizeRemaining, Size
+      zh: 查看所有有盘符的分区的格式和剩余空间
+  related: [Get-Disk, Format-Volume]
+
+Format-Volume:
+  undocumented: true
+  module: Storage
+  aliases: []
+  category: 系统与硬件
+  level: danger
+  summary: 格式化指定磁盘分区/卷（极高危！会彻底清空该分区的所有数据！）。
+  detail: |
+    需要管理员权限，执行前务必用 Get-Volume 再三核对盘符和卷标！
+  syntax: Format-Volume [-DriveLetter] <char[]> [-FileSystem <string>] [-NewFileSystemLabel <string>] [-Confirm]
+  params:
+    DriveLetter: { zh: 要格式化的盘符（如 E）。, position: 0 }
+    FileSystem: { zh: 文件系统：NTFS、exFAT、FAT32。 }
+    NewFileSystemLabel: { zh: 格式化后的新卷标名。 }
+    Full: { zh: 执行完整格式化（较慢，会检查坏扇区）。 }
+  examples:
+    - code: Format-Volume -DriveLetter E -FileSystem exFAT -NewFileSystemLabel 'USB' -WhatIf
+      zh: 预览将 E 盘格式化为 exFAT（加上 -WhatIf 避免误删数据）
+  notes:
+    - '高危操作：数据一旦格式化很难恢复，务必核对盘符！'
+  related: [Get-Volume, Get-Disk]
+
+Get-AppxPackage:
+  undocumented: true
+  module: Appx
+  aliases: []
+  category: 系统与硬件
+  level: safe
+  summary: 列出已安装的 Microsoft Store 应用（UWP / AppX 包）。
+  detail: |
+    常用来查看 Windows 预装应用或微软商店应用的包名，配合 Remove-AppxPackage 卸载不需要的预装软件。
+  syntax: Get-AppxPackage [[-Name] <string>] [-AllUsers]
+  params:
+    Name: { zh: 按应用包名筛选（支持通配符，如 *Xbox*）。, position: 0 }
+    AllUsers: { zh: 查看所有用户安装的包（需要管理员权限）。 }
+  examples:
+    - code: Get-AppxPackage *Calculator* | Select-Object Name, PackageFullName, Version
+      zh: 查找系统自带的计算器应用包信息
+  related: [Remove-AppxPackage]
+
+Remove-AppxPackage:
+  undocumented: true
+  module: Appx
+  aliases: []
+  category: 系统与硬件
+  level: modify
+  summary: 卸载指定的 Microsoft Store / UWP 应用包。
+  detail: |
+    AI 给的“精简 Windows 预装应用”脚本里非常常见，通常接在 Get-AppxPackage 的管道后面。
+  syntax: Remove-AppxPackage [-Package] <string> [-AllUsers]
+  params:
+    Package: { zh: 完整包名 PackageFullName（通常由管道传入）。, position: 0 }
+    AllUsers: { zh: 为所有用户卸载（需要管理员权限）。 }
+  examples:
+    - code: Get-AppxPackage *XboxGamingOverlay* | Remove-AppxPackage
+      zh: 卸载 Xbox Game Bar 覆盖层应用
+  notes:
+    - 切勿盲目卸载 Microsoft.WindowsStore、Microsoft.DesktopAppInstaller（winget）等核心应用，否则可能影响商店或软件安装。
+  related: [Get-AppxPackage]
+
+Get-WindowsOptionalFeature:
+  undocumented: true
+  module: DISM
+  aliases: []
+  category: 系统与硬件
+  level: safe
+  summary: 查看 Windows 可选功能（如 WSL、Hyper-V、虚拟机平台、.NET 3.5）的启用状态。
+  detail: |
+    通常需要管理员权限，配合 -Online 检查当前正在运行的系统。
+  syntax: Get-WindowsOptionalFeature -Online [-FeatureName <string>]
+  params:
+    Online: { zh: 针对当前运行中的 Windows 系统。, switch: true }
+    FeatureName: { zh: 按功能名筛选（支持通配符，如 *Hyper-V*）。 }
+  examples:
+    - code: Get-WindowsOptionalFeature -Online -FeatureName *Linux*
+      zh: 查看 WSL（适用于 Linux 的 Windows 子系统）是否已启用
+  related: [Enable-WindowsOptionalFeature]
+
+Enable-WindowsOptionalFeature:
+  undocumented: true
+  module: DISM
+  aliases: []
+  category: 系统与硬件
+  level: modify
+  summary: 启用 Windows 可选功能（如 WSL、Hyper-V、VirtualMachinePlatform）。
+  detail: |
+    需要管理员权限，启用后通常需要重启电脑才能生效。
+  syntax: Enable-WindowsOptionalFeature -Online -FeatureName <string[]> [-All] [-NoRestart]
+  params:
+    Online: { zh: 针对当前运行中的系统。, switch: true }
+    FeatureName: { zh: 要启用的功能名称。 }
+    All: { zh: 同时启用它依赖的所有父级功能。, switch: true }
+    NoRestart: { zh: 完成后先不自动重启电脑。, switch: true }
+  examples:
+    - code: Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -All -NoRestart
+      zh: 启用 WSL 功能及其依赖项，且暂不自动重启
+  related: [Get-WindowsOptionalFeature]
+
+Get-MpComputerStatus:
+  undocumented: true
+  module: Defender
+  aliases: []
+  category: 安全与权限
+  level: safe
+  summary: 查看 Windows Defender 安全中心当前的防护状态和病毒库更新时间。
+  detail: |
+    只读查询，用来确认实时保护有没有被关掉、上次全盘扫描是什么时候。
+  syntax: Get-MpComputerStatus
+  params:
+    CimSession: { zh: 指定远程计算机的 CIM 会话。 }
+  examples:
+    - code: Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated
+      zh: 查看 Defender 防病毒与实时保护是否开启及病毒库更新时间
+  related: [Set-MpPreference, Add-MpPreference]
+
+Add-MpPreference:
+  undocumented: true
+  module: Defender
+  aliases: []
+  category: 安全与权限
+  level: danger
+  summary: 向 Windows Defender 添加排除项（目录/扩展名/进程将不再被杀毒扫描，高风险！）。
+  detail: |
+    需要管理员权限。虽然开发者有时会用来排除编译目录提升速度，但恶意脚本也极喜欢用它给木马目录“免杀”，必须高度警惕！
+  syntax: Add-MpPreference [-ExclusionPath <string[]>] [-ExclusionExtension <string[]>] [-ExclusionProcess <string[]>]
+  params:
+    ExclusionPath: { zh: 添加要跳过扫描的文件夹或文件路径。 }
+    ExclusionExtension: { zh: 添加要跳过扫描的文件扩展名。 }
+    ExclusionProcess: { zh: 添加要跳过扫描的进程名。 }
+  examples:
+    - code: Add-MpPreference -ExclusionPath 'D:\Projects\build'
+      zh: 将 build 编译目录加入 Windows Defender 扫描白名单
+  notes:
+    - '高危警告：如果你是从网上/AI 看到要求排除某个未知路径或整个 C 盘的命令，切勿盲目执行！'
+  related: [Set-MpPreference, Get-MpComputerStatus]
+
+Set-MpPreference:
+  undocumented: true
+  module: Defender
+  aliases: []
+  category: 安全与权限
+  level: danger
+  summary: 修改 Windows Defender 防护设置（包括关闭实时保护等高危开关）。
+  detail: |
+    需要管理员权限。若命令中出现 -DisableRealtimeMonitoring $true，会直接关闭杀毒软件的实时防护！
+  syntax: Set-MpPreference [-DisableRealtimeMonitoring <bool>] [-MAPSReporting <enum>]
+  params:
+    DisableRealtimeMonitoring: { zh: 是否关闭实时保护（设为 $true 非常危险！）。 }
+    DisableIOAVProtection: { zh: 是否关闭下载文件扫描（$true 危险）。 }
+    DisableBehaviorMonitoring: { zh: 是否关闭行为监控（$true 危险）。 }
+    DisableScriptScanning: { zh: 是否关闭脚本扫描（$true 危险）。 }
+  examples:
+    - code: Set-MpPreference -DisableRealtimeMonitoring $false
+      zh: 重新开启 Windows Defender 实时保护
+  notes:
+    - 关闭实时保护后，如果开启了“篡改防护”，系统会自动忽略或阻止此修改。
+  related: [Add-MpPreference, Get-MpComputerStatus]

@@ -1,0 +1,179 @@
+# Windows PowerShell 5.1 默认别名（Get-Alias 的结果）
+# 格式：别名: 命令全名
+# 末尾的 ps7_removed 列出在 PowerShell 7 中已移除的别名
+
+aliases:
+  '%': ForEach-Object
+  '?': Where-Object
+  ac: Add-Content
+  asnp: Add-PSSnapin
+  cat: Get-Content
+  cd: Set-Location
+  CFS: ConvertFrom-String
+  chdir: Set-Location
+  clc: Clear-Content
+  clear: Clear-Host
+  clhy: Clear-History
+  cli: Clear-Item
+  clp: Clear-ItemProperty
+  cls: Clear-Host
+  clv: Clear-Variable
+  cnsn: Connect-PSSession
+  compare: Compare-Object
+  copy: Copy-Item
+  cp: Copy-Item
+  cpi: Copy-Item
+  cpp: Copy-ItemProperty
+  curl: Invoke-WebRequest
+  cvpa: Convert-Path
+  dbp: Disable-PSBreakpoint
+  del: Remove-Item
+  diff: Compare-Object
+  dir: Get-ChildItem
+  dnsn: Disconnect-PSSession
+  ebp: Enable-PSBreakpoint
+  echo: Write-Output
+  epal: Export-Alias
+  epcsv: Export-Csv
+  epsn: Export-PSSession
+  erase: Remove-Item
+  etsn: Enter-PSSession
+  exsn: Exit-PSSession
+  fc: Format-Custom
+  fhx: Format-Hex
+  fl: Format-List
+  foreach: ForEach-Object
+  ft: Format-Table
+  fw: Format-Wide
+  gal: Get-Alias
+  gbp: Get-PSBreakpoint
+  gc: Get-Content
+  gcb: Get-Clipboard
+  gci: Get-ChildItem
+  gcm: Get-Command
+  gcs: Get-PSCallStack
+  gdr: Get-PSDrive
+  ghy: Get-History
+  gi: Get-Item
+  gin: Get-ComputerInfo
+  gjb: Get-Job
+  gl: Get-Location
+  gm: Get-Member
+  gmo: Get-Module
+  gp: Get-ItemProperty
+  gps: Get-Process
+  gpv: Get-ItemPropertyValue
+  group: Group-Object
+  gsn: Get-PSSession
+  gsnp: Get-PSSnapin
+  gsv: Get-Service
+  gtz: Get-TimeZone
+  gu: Get-Unique
+  gv: Get-Variable
+  gwmi: Get-WmiObject
+  h: Get-History
+  help: Get-Help
+  history: Get-History
+  icm: Invoke-Command
+  iex: Invoke-Expression
+  ihy: Invoke-History
+  ii: Invoke-Item
+  ipal: Import-Alias
+  ipcsv: Import-Csv
+  ipmo: Import-Module
+  ipsn: Import-PSSession
+  irm: Invoke-RestMethod
+  iwmi: Invoke-WmiMethod
+  iwr: Invoke-WebRequest
+  kill: Stop-Process
+  lp: Out-Printer
+  ls: Get-ChildItem
+  man: Get-Help
+  md: New-Item
+  measure: Measure-Object
+  mi: Move-Item
+  mkdir: New-Item
+  mount: New-PSDrive
+  move: Move-Item
+  mp: Move-ItemProperty
+  mv: Move-Item
+  nal: New-Alias
+  ndr: New-PSDrive
+  ni: New-Item
+  nmo: New-Module
+  npssc: New-PSSessionConfigurationFile
+  nsn: New-PSSession
+  nv: New-Variable
+  ogv: Out-GridView
+  oh: Out-Host
+  popd: Pop-Location
+  ps: Get-Process
+  pushd: Push-Location
+  pwd: Get-Location
+  r: Invoke-History
+  rbp: Remove-PSBreakpoint
+  rcjb: Receive-Job
+  rcsn: Receive-PSSession
+  rd: Remove-Item
+  rdr: Remove-PSDrive
+  ren: Rename-Item
+  ri: Remove-Item
+  rjb: Remove-Job
+  rm: Remove-Item
+  rmdir: Remove-Item
+  rmo: Remove-Module
+  rni: Rename-Item
+  rnp: Rename-ItemProperty
+  rp: Remove-ItemProperty
+  rsn: Remove-PSSession
+  rsnp: Remove-PSSnapin
+  rujb: Resume-Job
+  rv: Remove-Variable
+  rvpa: Resolve-Path
+  rwmi: Remove-WmiObject
+  sajb: Start-Job
+  sal: Set-Alias
+  saps: Start-Process
+  sasv: Start-Service
+  sbp: Set-PSBreakpoint
+  sc: Set-Content
+  scb: Set-Clipboard
+  select: Select-Object
+  set: Set-Variable
+  shcm: Show-Command
+  si: Set-Item
+  sl: Set-Location
+  sleep: Start-Sleep
+  sls: Select-String
+  sort: Sort-Object
+  sp: Set-ItemProperty
+  spjb: Stop-Job
+  spps: Stop-Process
+  spsv: Stop-Service
+  start: Start-Process
+  stz: Set-TimeZone
+  sujb: Suspend-Job
+  sv: Set-Variable
+  swmi: Set-WmiInstance
+  tee: Tee-Object
+  trcm: Trace-Command
+  type: Get-Content
+  wget: Invoke-WebRequest
+  where: Where-Object
+  wjb: Wait-Job
+  write: Write-Output
+
+# 这些“别名”其实是内置函数，这里补充说明
+notes:
+  mkdir: 实际是内置函数 mkdir，内部调用 New-Item -ItemType Directory，用来新建文件夹。
+  md: 同 mkdir，内部调用 New-Item -ItemType Directory。
+  help: 实际是内置函数 help，调用 Get-Help 并分页显示。
+  man: 同 help，调用 Get-Help 并分页显示。
+  curl: 在 Windows PowerShell 5.1 里 curl 不是真正的 curl 程序！想用真正的 curl 请输入 curl.exe。
+  wget: 在 Windows PowerShell 5.1 里 wget 是 Invoke-WebRequest 的别名，不是 GNU wget。
+  sc: 在 5.1 里 sc 是 Set-Content 的别名；想用服务管理工具 sc 请输入 sc.exe。
+  where: 在 PowerShell 里 where 是 Where-Object 的别名；想查找程序路径请输入 where.exe。
+  '%': '% 是 ForEach-Object 的简写。注意：在表达式里 % 是取余运算符。'
+  '?': '? 是 Where-Object 的简写。'
+
+ps7_removed: [curl, wget, sc, gwmi, iwmi, rwmi, swmi, asnp, gsnp, rsnp, CFS, ise, lp]

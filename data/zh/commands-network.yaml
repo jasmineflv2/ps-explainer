@@ -1,0 +1,633 @@
+Invoke-WebRequest:
+  category: 网络
+  level: safe
+  summary: 发送 HTTP/HTTPS 请求获取网页内容或下载文件（别名 iwr，5.1 中还有 curl/wget）。
+  detail: |
+    在 Windows 上下载文件时最常见的 PowerShell 命令之一。加 -OutFile 可把响应直接保存成文件；不加时则返回含 StatusCode、Content、Headers 的完整响应对象。
+  params:
+    Uri: 目标网址（URL）。
+    OutFile: 将下载内容保存到指定文件路径。
+    Method: HTTP 方法：GET（默认）、POST、PUT、DELETE 等。
+    Headers: 请求头哈希表（如 @{Authorization='Bearer xxx'}）。
+    Body: POST/PUT 的请求体。
+    ContentType: 请求体类型，如 'application/json'。
+    UseBasicParsing: 不调用 IE 引擎解析 HTML（Windows PowerShell 5.1 必加，否则可能报错！）。
+  examples:
+    - code: Invoke-WebRequest -Uri 'https://example.com/file.zip' -OutFile .\file.zip -UseBasicParsing
+      zh: 从网上下载 file.zip 保存到当前目录（5.1 中推荐加 -UseBasicParsing）
+    - code: iwr -Uri 'https://example.com' -UseBasicParsing | Select-Object StatusCode
+      zh: 请求网页并查看 HTTP 状态码
+  notes:
+    - '大坑 1：在 Windows PowerShell 5.1 中，curl 和 wget 都是 Invoke-WebRequest 的别名，参数用法和真正的 curl/wget 完全不同！PowerShell 7 已移除这两个别名。'
+    - '大坑 2：5.1 下载大文件时进度条会拖慢速度十倍以上，AI 常先写 $ProgressPreference = "SilentlyContinue" 再下载。'
+    - '大坑 3：若报 SSL/TLS 连接错误，旧版 5.1 常需要先设置 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12。'
+    - 若后面紧接 | Invoke-Expression (iex)，代表下载并直接运行脚本，务必先确认来源可信！
+  related: [Invoke-RestMethod, Invoke-Expression]
+
+Invoke-RestMethod:
+  category: 网络
+  level: safe
+  summary: 调用 REST API 并自动把返回的 JSON/XML 解析成 PowerShell 对象（别名 irm）。
+  detail: |
+    和 Invoke-WebRequest 相比，它直接给你解析好的数据体而不是整个 HTTP 响应包装。
+    现在很多开发工具的安装命令喜欢用 irm https://.../install.ps1 | iex。
+  params:
+    Uri: API 或脚本网址。
+    Method: 请求方法：GET、POST、PUT、DELETE 等。
+    Headers: 请求头哈希表。
+    Body: 请求体（如 ConvertTo-Json 的结果）。
+    ContentType: 内容类型，如 'application/json'。
+    OutFile: 直接把响应保存到文件。
+  examples:
+    - code: Invoke-RestMethod 'https://api.github.com/zen'
+      zh: 调用 GitHub API 获取一条文本响应
+    - code: irm 'https://api.example.com/users' -Method Post -ContentType 'application/json' -Body (@{name='Alice'} | ConvertTo-Json)
+      zh: 发送 JSON 格式的 POST 请求
+  notes:
+    - '安全提醒：AI 给的安装命令经常出现 irm https://... | iex，它会直接执行网上的脚本，只对完全信任的官方地址使用！最好先用浏览器打开 URL 看一眼内容。'
+  related: [Invoke-WebRequest, ConvertTo-Json, Invoke-Expression]
+
+Test-Connection:
+  category: 网络
+  level: safe
+  summary: 发送 ICMP ping 探测目标主机是否连通及延迟（PowerShell 版 ping）。
+  detail: |
+    相比 cmd 的 ping，返回的是结构化对象，加 -Quiet 可以直接返回 True/False，非常适合脚本里做判断。
+  params:
+    ComputerName: 目标主机名或 IP 地址。
+    Count: 发送探测包次数（默认 4 次）。
+    Quiet: 只返回 True 或 False，不打印延迟详情。
+  examples:
+    - code: Test-Connection -ComputerName 8.8.8.8 -Count 2
+      zh: 向 8.8.8.8 发送 2 次 ping 包查看连通性和延迟
+    - code: Test-Connection google.com -Count 1 -Quiet
+      zh: 静默检测能否 ping 通，只返回 True/False
+  notes:
+    - 如果要测试具体某个 TCP 端口（如 443、3389）通不通，请改用 Test-NetConnection -Port。
+  related: [Test-NetConnection]
+
+Invoke-Expression:
+  category: 远程与作业
+  level: modify
+  summary: 把一段字符串当成 PowerShell 代码直接执行（别名 iex，配合远程下载极度危险！）。
+  detail: |
+    类似 JS/Python 的 eval()。正经用途很少（偶尔用于加载工具初始化脚本如 conda/starship 的 env），但也是恶意脚本最常用来“远程下载并执行”的入口。
+  params:
+    Command: 要作为代码执行的字符串。
+  examples:
+    - code: 'Invoke-Expression "Get-Date"'
+      zh: 把字符串 "Get-Date" 当作命令执行
+    - code: irm https://get.scoop.sh | iex
+      zh: 常见的一键安装写法：下载脚本后直接执行（请仅对绝对信任的官方源使用！）
+  notes:
+    - '高危警告：看到 iex (iwr ...) 或 irm ... | iex 时，先别直接粘贴运行！建议先在浏览器打开链接或下载到文件审阅内容后再跑。'
+  related: [Invoke-WebRequest, Invoke-RestMethod, Invoke-Command]
+
+Invoke-Command:
+  category: 远程与作业
+  level: modify
+  summary: 在本地或一台/多台远程计算机上执行脚本块（别名 icm）。
+  detail: |
+    Windows 远程管理（WinRM）的主力命令，可以把同一段检查或配置命令同时发给多台服务器并行跑。
+  params:
+    ComputerName: 远程计算机名（可传多个）。
+    ScriptBlock: 要执行的代码块 { ... }。
+    FilePath: 把本地的 .ps1 脚本发到远程机器执行。
+    Credential: 登录远程机器用的凭据对象（来自 Get-Credential）。
+    ArgumentList: 传给脚本块的参数。
+  examples:
+    - code: Invoke-Command -ComputerName Server01 -ScriptBlock { Get-Service WinRM }
+      zh: 在远程主机 Server01 上查询 WinRM 服务状态
+  notes:
+    - 远程执行需要目标机开启 WinRM（Enable-PSRemoting），且通常需要管理员/域凭据。
+  related: [Enter-PSSession, Get-Credential]
+
+Enter-PSSession:
+  category: 远程与作业
+  level: modify
+  summary: 打开一个交互式的远程 PowerShell 会话（类似 Windows 版 SSH，别名 etsn）。
+  detail: |
+    进入后提示符前面会出现 [计算机名]，输入 Exit-PSSession（或 exit）即可退出回到本地。
+  params:
+    ComputerName: 远程主机名或 IP。
+    Credential: 登录凭据对象。
+  examples:
+    - code: Enter-PSSession -ComputerName Server01 -Credential (Get-Credential)
+      zh: 弹出密码框并交互式登录到远程主机 Server01
+  related: [Invoke-Command, Get-Credential]
+
+Start-Job:
+  category: 远程与作业
+  level: modify
+  summary: 把一段命令丢到后台异步运行，不阻塞当前窗口（别名 sajb）。
+  detail: |
+    返回一个 Job 对象，之后用 Get-Job 看它跑完了没，用 Receive-Job 取回输出结果。
+  params:
+    ScriptBlock: 要在后台运行的代码块 { ... }。
+    Name: 给后台作业起个好记的名字。
+    FilePath: 在后台运行的脚本文件。
+  examples:
+    - code: Start-Job -Name 'Scan' -ScriptBlock { Get-ChildItem C:\ -Recurse -ErrorAction SilentlyContinue }
+      zh: 在后台异步扫描 C 盘文件，前台可以继续敲别的命令
+  notes:
+    - PowerShell 7 推荐使用更轻量的 Start-ThreadJob。
+  related: [Get-Job, Receive-Job]
+
+Get-Job:
+  category: 远程与作业
+  level: safe
+  summary: 查看当前会话中所有后台作业（Start-Job 启动的任务）的状态（别名 gjb）。
+  detail: |
+    显示作业 ID、名称、状态（Running/Completed/Failed）和是否有未读取的输出。
+  params:
+    Id: 按作业 ID 查看。
+    Name: 按作业名筛选。
+    State: 按状态筛选。
+  examples:
+    - code: Get-Job
+      zh: 列出所有后台作业及其运行状态
+  related: [Start-Job, Receive-Job]
+
+Receive-Job:
+  category: 远程与作业
+  level: safe
+  summary: 取回后台作业产生的输出结果（别名 rcjb）。
+  detail: |
+    默认取回后就会把缓冲的结果清空；如果想保留结果方便下次再看，加上 -Keep。
+  params:
+    Name: 作业名称。
+    Id: 作业 ID。
+    Keep: 读取结果后仍保留副本，不清空。
+    Wait: 如果作业还没跑完，等待它完成后一起返回。
+  examples:
+    - code: Receive-Job -Name 'Scan' -Keep
+      zh: 查看名为 Scan 的后台作业的输出并保留结果
+  related: [Start-Job, Get-Job]
+
+Get-Help:
+  category: 模块与帮助
+  level: safe
+  summary: 查看任何 PowerShell 命令的自带帮助文档、参数和示例（别名 help、man）。
+  detail: |
+    学习 PowerShell 的随身字典！常用 -Examples 直接看例子，-Full 看所有参数说明，-Online 直接打开微软官方文档网页。
+  params:
+    Name: 要查询的命令名（或 about_* 主题名）。
+    Examples: 只看使用示例（最实用！）。
+    Full: 查看完整文档（含每个参数的详细解释）。
+    Detailed: 查看详细说明和示例。
+    Online: 用浏览器打开微软官方网页版文档。
+    Parameter: 只查看某一个参数的说明。
+  examples:
+    - code: Get-Help Get-ChildItem -Examples
+      zh: 只看 Get-ChildItem 的示例用法
+    - code: Get-Help Where-Object -Online
+      zh: 在浏览器里打开 Where-Object 的微软官方文档
+  notes:
+    - 如果发现自带帮助很简略甚至没有示例，可以以管理员身份运行 Update-Help 下载最新文档包。
+  related: [Update-Help, Get-Command, Get-Member]
+
+Update-Help:
+  category: 模块与帮助
+  level: modify
+  summary: 从微软官网联网下载或更新本机 PowerShell 命令的帮助文档。
+  detail: |
+    新装的 Windows 系统默认只带精简版帮助，运行一次 Update-Help 之后 Get-Help -Examples 就会非常丰富。
+  params:
+    Module: 只更新指定模块的帮助文档。
+    Force: 强制更新（忽略一天最多更新一次的限制）。
+    UICulture: 指定语言（如 en-US，英文最全最稳定）。
+  examples:
+    - code: Update-Help -UICulture en-US -Force
+      zh: 强制更新所有模块的英文帮助文档（需要管理员权限）
+  notes:
+    - 若部分内置模块报错跳过，通常加 -ErrorAction SilentlyContinue 即可。
+  related: [Get-Help]
+
+Get-Command:
+  category: 模块与帮助
+  level: safe
+  summary: 搜索本机可用的命令、函数、别名或外部程序，并查看它来自哪个模块/路径（别名 gcm）。
+  detail: |
+    想知道某个命令存不存在、或者它实际指向硬盘上哪个 .exe 文件，用 Get-Command 一查便知。
+  params:
+    Name: 命令名（支持通配符，如 *Firewall*）。
+    Module: 列出某个模块里的所有命令。
+    Verb: 按动词筛选（如 Get）。
+    Noun: 按名词筛选（如 Process）。
+    CommandType: 筛选类型：Cmdlet、Function、Alias、Application。
+  examples:
+    - code: Get-Command *NetIP*
+      zh: 搜索所有名字里带 NetIP 的网络命令
+    - code: Get-Command python
+      zh: 查看当前默认调用的是哪个路径的 python.exe
+  related: [Get-Help, Get-Alias, Get-Module]
+
+Get-Alias:
+  category: 模块与帮助
+  level: safe
+  summary: 查看别名对应的真正命令全名，或反查某个命令有哪些别名（别名 gal）。
+  detail: |
+    碰到 AI 给出的简短缩写（比如 %、?、gci、sc、irm）看不懂时，输入 Get-Alias 缩写 立刻现原形！
+  params:
+    Name: 别名名称（支持通配符）。
+    Definition: 反查某个完整命令有哪些别名。
+  examples:
+    - code: Get-Alias gci, irm, sc
+      zh: 查看 gci、irm、sc 这几个别名分别代表什么命令
+    - code: Get-Alias -Definition Get-ChildItem
+      zh: 反查 Get-ChildItem 有哪些简写别名（dir、gci、ls）
+  related: [Set-Alias, Get-Command]
+
+Set-Alias:
+  category: 模块与帮助
+  level: modify
+  summary: 为命令创建或修改一个简短别名（仅当前会话生效，别名 sal）。
+  detail: |
+    想永久保存自己的别名，需要把 Set-Alias 命令写进启动配置文件 $PROFILE 里。
+  params:
+    Name: 新别名。
+    Value: 目标命令名。
+    Scope: 作用域。
+  examples:
+    - code: Set-Alias -Name ll -Value Get-ChildItem
+      zh: 把 ll 临时设为 Get-ChildItem 的别名
+  notes:
+    - 注意 PowerShell 的别名只能指向命令名，不能自带参数（带参数请写 function）。
+  related: [Get-Alias]
+
+Import-Module:
+  category: 模块与帮助
+  level: modify
+  summary: 把指定的 PowerShell 模块手动加载到当前会话中（别名 ipmo）。
+  detail: |
+    PowerShell 3.0+ 通常会自动加载已安装模块，但在脚本里为了确保依赖可用或导入本地 .psm1 文件，仍常显式调用。
+  params:
+    Name: 模块名或 .psm1/.psd1 文件路径。
+    Force: 强制重新加载模块（开发模块时常用）。
+  examples:
+    - code: Import-Module ActiveDirectory
+      zh: 加载 ActiveDirectory 管理模块
+  related: [Get-Module, Install-Module]
+
+Get-Module:
+  category: 模块与帮助
+  level: safe
+  summary: 查看当前已加载或系统里已安装可用的 PowerShell 模块（别名 gmo）。
+  detail: |
+    加 -ListAvailable 可以看到所有已安装的模块及它们的版本号，排查“找不到命令”时很有用。
+  params:
+    Name: 按模块名筛选。
+    ListAvailable: 列出所有已安装的模块（不只是当前加载的）。
+  examples:
+    - code: Get-Module -ListAvailable
+      zh: 列出系统里所有已安装的 PowerShell 模块和版本
+  related: [Import-Module, Install-Module]
+
+Get-Variable:
+  category: 变量与会话
+  level: safe
+  summary: 查看当前会话中已定义的变量及其值（别名 gv）。
+  detail: |
+    传 -ValueOnly 可以只拿到变量值而不带名称表头。
+  params:
+    Name: 变量名（不带 $，支持通配符）。
+    ValueOnly: 只返回变量的值。
+  examples:
+    - code: Get-Variable PSVersionTable
+      zh: 查看 PowerShell 版本信息变量
+  related: [Set-Variable]
+
+Set-Variable:
+  category: 变量与会话
+  level: modify
+  summary: 创建或修改变量，并可附加只读/常量等选项（别名 sv、set）。
+  detail: |
+    平时直接写 $x = 1 就行；只有在需要动态变量名或设置 -Option ReadOnly 时才用 Set-Variable。
+  params:
+    Name: 变量名（不带 $）。
+    Value: 要赋的值。
+    Option: 变量属性：ReadOnly、Constant、Private 等。
+  examples:
+    - code: Set-Variable -Name 'MaxRetry' -Value 3 -Option ReadOnly
+      zh: 创建一个只读变量 $MaxRetry，值为 3
+  related: [Get-Variable]
+
+Get-History:
+  category: 变量与会话
+  level: safe
+  summary: 查看当前 PowerShell 窗口里执行过的历史命令列表（别名 h、ghy、history）。
+  detail: |
+    配合 Invoke-History（别名 r）可以按编号重新执行之前的命令。
+  params:
+    Count: 显示最近 N 条历史命令。
+    Id: 查看指定编号的命令。
+  examples:
+    - code: Get-History -Count 20
+      zh: 查看当前窗口最近执行的 20 条命令
+  related: [Get-Command]
+
+Measure-Command:
+  category: 变量与会话
+  level: safe
+  summary: 测量执行一段命令或脚本块总共花了多少时间（性能计时器）。
+  detail: |
+    返回 TimeSpan 对象（TotalMilliseconds、TotalSeconds 等），对比两种写法谁更快时特别好用。
+  params:
+    Expression: 要计时测试的脚本块 { ... }。
+  examples:
+    - code: Measure-Command { Get-ChildItem C:\Windows -File -ErrorAction SilentlyContinue }
+      zh: 统计列出 C:\Windows 下文件花费的时间
+  related: [Get-Date]
+
+Get-PSDrive:
+  category: 系统与硬件
+  level: safe
+  summary: 查看所有可用驱动器（不仅有 C/D 盘，还包括注册表 HKLM/HKCU、环境变量 Env 等，别名 gdr）。
+  detail: |
+    帮你直观理解 PowerShell “万物皆驱动器”的设计——文件、注册表、环境变量都能用 cd 和 ls 浏览！
+  params:
+    Name: 指定驱动器名（如 C、Env、HKLM）。
+    PSProvider: 按提供程序筛选（如 FileSystem、Registry）。
+  examples:
+    - code: Get-PSDrive -PSProvider FileSystem
+      zh: 查看所有磁盘驱动器的已用空间与剩余空间
+  related: [Set-Location, Get-Volume]
+
+Add-Type:
+  category: 变量与会话
+  level: modify
+  summary: 在 PowerShell 会话中动态编译 C# 代码或加载 .NET DLL 程序集。
+  detail: |
+    AI 写高级脚本（比如调用 Windows API、弹窗、读写压缩流）时偶尔会用到它，用来加载 System.Windows.Forms 等类库或编译内嵌 C# 代码。
+  params:
+    AssemblyName: 要加载的系统 .NET 程序集名（如 System.Windows.Forms）。
+    Path: 要加载的本地 .dll 文件路径。
+    TypeDefinition: 内嵌的 C# 源代码字符串。
+  examples:
+    - code: Add-Type -AssemblyName System.Windows.Forms
+      zh: 加载 Windows 窗体程序集（之后可以调用弹窗对话框）
+  notes:
+    - 如果 AI 给的命令包含大段 TypeDefinition C# 代码或直接调用 Win32 API，执行前请先看清它调用了什么系统接口。
+  related: [New-Object]
+
+# ===== 以下为 Windows 自带/常用但未在 PowerShell Core 官方文档仓库中收录的命令 =====
+
+Test-NetConnection:
+  undocumented: true
+  module: NetTCPIP
+  aliases: [tnc]
+  category: 网络
+  level: safe
+  summary: 排查网络连接神器：可测 ping、测具体 TCP 端口是否通、做路由跟踪（别名 tnc）。
+  detail: |
+    替代传统的 ping + telnet + tracert 三件套！想知道某台服务器的 443、3306、3389 端口是不是被防火墙拦了，直接跑 Test-NetConnection 主机 -Port 端口。
+  syntax: Test-NetConnection [[-ComputerName] <string>] [-Port <int>] [-TraceRoute] [-InformationLevel <string>]
+  params:
+    ComputerName: { zh: 目标域名或 IP 地址。, position: 0, aliases: [RemoteAddress, cn] }
+    Port: { zh: 要测试的 TCP 端口号（如 80、443、22、3389）。, aliases: [RemotePort] }
+    TraceRoute: { zh: 执行路由跟踪（类似 tracert）。, switch: true }
+    InformationLevel: { zh: 输出详略程度：Detailed 或 Quiet（Quiet 只返回 True/False）。 }
+  examples:
+    - code: Test-NetConnection -ComputerName github.com -Port 443
+      zh: 测试本机能否连通 github.com 的 443（HTTPS）端口
+    - code: tnc 8.8.8.8 -TraceRoute
+      zh: 跟踪到 8.8.8.8 的网络路由路径
+  related: [Test-Connection, Resolve-DnsName, Get-NetTCPConnection]
+
+Get-NetIPAddress:
+  undocumented: true
+  module: NetTCPIP
+  aliases: []
+  category: 网络
+  level: safe
+  summary: 查看本机各网卡的 IPv4 / IPv6 地址详情。
+  detail: |
+    返回结构化对象，比 ipconfig 更适合在脚本里过滤和提取 IP 地址。
+  syntax: Get-NetIPAddress [-AddressFamily <string>] [-InterfaceAlias <string[]>] [-IPAddress <string[]>]
+  params:
+    AddressFamily: { zh: 地址类型：IPv4 或 IPv6。 }
+    InterfaceAlias: { zh: 按网卡名称筛选（如 Wi-Fi、Ethernet）。 }
+    IPAddress: { zh: 按 IP 地址筛选。 }
+  examples:
+    - code: Get-NetIPAddress -AddressFamily IPv4 | Select-Object InterfaceAlias, IPAddress, PrefixLength
+      zh: 列出所有网卡的 IPv4 地址和子网掩码长度
+  related: [Get-NetIPConfiguration, Get-NetAdapter]
+
+Get-NetIPConfiguration:
+  undocumented: true
+  module: NetTCPIP
+  aliases: [gip]
+  category: 网络
+  level: safe
+  summary: 查看简洁版的本机网络配置汇总（IP、默认网关、DNS 服务器，现代版 ipconfig）。
+  detail: |
+    日常看自己电脑的内网 IP、网关和 DNS，比 Get-NetIPAddress 更直观好读。
+  syntax: Get-NetIPConfiguration [-InterfaceAlias <string[]>] [-Detailed]
+  params:
+    InterfaceAlias: { zh: 按网卡名称筛选。 }
+    Detailed: { zh: 显示更完整的配置信息。, switch: true }
+  examples:
+    - code: Get-NetIPConfiguration
+      zh: 一览所有活动网卡的 IP、网关和 DNS 配置
+  related: [Get-NetIPAddress, Get-NetAdapter, Get-DnsClientServerAddress]
+
+Get-NetTCPConnection:
+  undocumented: true
+  module: NetTCPIP
+  aliases: []
+  category: 网络
+  level: safe
+  summary: 查看本机当前的 TCP 连接和端口监听情况（PowerShell 版 netstat -ano）。
+  detail: |
+    排查“8080 端口被谁占用了？”的终极利器！返回里的 OwningProcess 就是占用该端口的进程 PID。
+  syntax: Get-NetTCPConnection [-LocalPort <uint16[]>] [-State <string[]>] [-RemoteAddress <string[]>]
+  params:
+    LocalPort: { zh: 按本地端口号筛选（如 8080、3000）。 }
+    State: { zh: 按连接状态筛选：Listen、Established、TimeWait 等。 }
+    RemoteAddress: { zh: 按远程 IP 筛选。 }
+    OwningProcess: { zh: 按所属进程 PID 筛选。 }
+  examples:
+    - code: Get-NetTCPConnection -LocalPort 8080 -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess
+      zh: 查找是谁在监听本地 8080 端口（拿到 PID 后可用 Get-Process -Id 查程序名）
+  related: [Get-Process, Test-NetConnection]
+
+Resolve-DnsName:
+  undocumented: true
+  module: DnsClient
+  aliases: []
+  category: 网络
+  level: safe
+  summary: 查询域名 DNS 解析记录（PowerShell 版 nslookup / dig）。
+  detail: |
+    支持查询 A、AAAA、CNAME、MX、TXT 等各类记录，还可以用 -Server 指定 DNS 服务器对比结果。
+  syntax: Resolve-DnsName [-Name] <string> [-Type <string>] [-Server <string[]>]
+  params:
+    Name: { zh: 要查询的域名。, position: 0 }
+    Type: { zh: 记录类型：A、AAAA、CNAME、MX、TXT、NS 等。 }
+    Server: { zh: 指定用来查询的 DNS 服务器 IP（如 8.8.8.8）。 }
+    DnsOnly: { zh: 只走 DNS 协议查询（跳过本地 hosts）。, switch: true }
+  examples:
+    - code: Resolve-DnsName example.com -Server 8.8.8.8
+      zh: 使用 8.8.8.8 查询 example.com 的 DNS 解析结果
+  related: [Test-NetConnection, Get-DnsClientServerAddress]
+
+Get-NetAdapter:
+  undocumented: true
+  module: NetAdapter
+  aliases: []
+  category: 网络
+  level: safe
+  summary: 查看本机所有网络适配器（网卡、Wi-Fi、虚拟网卡）及状态、速率、MAC 地址。
+  detail: |
+    排查断网、VPN 虚拟网卡、网线协商速率（1Gbps 还是 100Mbps）时非常直观。
+  syntax: Get-NetAdapter [[-Name] <string[]>] [-Physical]
+  params:
+    Name: { zh: 按网卡名筛选（支持通配符）。, position: 0 }
+    Physical: { zh: 只显示物理网卡（排除虚拟网卡）。, switch: true }
+  examples:
+    - code: Get-NetAdapter | Select-Object Name, Status, LinkSpeed, MacAddress
+      zh: 查看所有网卡的连接状态、协商速率和 MAC 地址
+  related: [Get-NetIPConfiguration, Get-NetIPAddress]
+
+Get-DnsClientServerAddress:
+  undocumented: true
+  module: DnsClient
+  aliases: []
+  category: 网络
+  level: safe
+  summary: 查看各个网卡当前配置的 DNS 服务器地址。
+  detail: |
+    只读查询，用来确认电脑当前走的是路由器 DNS 还是自定义公共 DNS。
+  syntax: Get-DnsClientServerAddress [-InterfaceAlias <string[]>] [-AddressFamily <string>]
+  params:
+    InterfaceAlias: { zh: 网卡名称。 }
+    AddressFamily: { zh: IPv4 或 IPv6。 }
+  examples:
+    - code: Get-DnsClientServerAddress -AddressFamily IPv4
+      zh: 查看所有网卡的 IPv4 DNS 服务器列表
+  related: [Set-DnsClientServerAddress, Resolve-DnsName]
+
+Set-DnsClientServerAddress:
+  undocumented: true
+  module: DnsClient
+  aliases: []
+  category: 网络
+  level: modify
+  summary: 修改指定网卡的 DNS 服务器地址（需要管理员权限）。
+  detail: |
+    加 -ResetServerAddresses 可以把 DNS 恢复为自动从路由器（DHCP）获取。
+  syntax: Set-DnsClientServerAddress -InterfaceAlias <string[]> [-ServerAddresses <string[]>] [-ResetServerAddresses]
+  params:
+    InterfaceAlias: { zh: 要修改的网卡名称（如 Wi-Fi）。 }
+    ServerAddresses: { zh: 新的 DNS 服务器 IP 列表（逗号分隔）。 }
+    ResetServerAddresses: { zh: 重置为自动获取 DNS（DHCP）。, switch: true }
+  examples:
+    - code: Set-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' -ServerAddresses ('223.5.5.5','8.8.8.8')
+      zh: 将 Wi-Fi 网卡的 DNS 改为阿里 DNS 和 Google DNS
+  notes:
+    - 填错 DNS 地址会导致无法访问域名网站，恢复自动获取可用 -ResetServerAddresses。
+  related: [Get-DnsClientServerAddress, Resolve-DnsName]
+
+New-NetFirewallRule:
+  undocumented: true
+  module: NetSecurity
+  aliases: []
+  category: 网络
+  level: modify
+  summary: 在 Windows 防火墙中添加一条新的入站或出站放行/拦截规则。
+  detail: |
+    开发本地服务想让局域网其他设备访问时，AI 经常会给你这条命令来放行指定端口。需要管理员权限。
+  syntax: New-NetFirewallRule -DisplayName <string> -Direction <string> -Action <string> [-LocalPort <string[]>] [-Protocol <string>]
+  params:
+    DisplayName: { zh: 规则显示名称。 }
+    Direction: { zh: 方向：Inbound（入站，外部连进来）或 Outbound（出站）。 }
+    Action: { zh: 动作：Allow（允许放行）或 Block（拦截阻止）。 }
+    Protocol: { zh: 协议：TCP 或 UDP。 }
+    LocalPort: { zh: 本地端口号（如 8080）。 }
+    Program: { zh: 指定程序路径。 }
+  examples:
+    - code: New-NetFirewallRule -DisplayName 'Allow Port 8080' -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow
+      zh: 放行外部通过 TCP 8080 端口访问本机
+  notes:
+    - '安全提醒：只在确实需要时放行端口，不要随便把数据库或远程管理端口暴露到公网！'
+  related: [Get-NetTCPConnection, Test-NetConnection]
+
+Install-Module:
+  undocumented: true
+  module: PowerShellGet
+  aliases: []
+  category: 模块与帮助
+  level: modify
+  summary: 从 PowerShell Gallery（PSGallery）在线下载并安装第三方 PowerShell 模块。
+  detail: |
+    类似于 Python 的 pip install 或 Node 的 npm install。日常建议加 -Scope CurrentUser，无需管理员权限。
+  syntax: Install-Module [-Name] <string[]> [-Scope <string>] [-Force] [-Repository <string>]
+  params:
+    Name: { zh: 要安装的模块名（如 PSReadLine、Terminal-Icons）。, position: 0 }
+    Scope: { zh: 安装范围：CurrentUser（仅当前用户，推荐）或 AllUsers（需管理员）。 }
+    Force: { zh: 强制覆盖安装或跳过确认。, switch: true }
+    AllowClobber: { zh: 允许覆盖其他模块已有的同名命令。, switch: true }
+    Repository: { zh: 指定模块仓库（默认 PSGallery）。 }
+  examples:
+    - code: Install-Module -Name Terminal-Icons -Scope CurrentUser
+      zh: 为当前用户安装 Terminal-Icons 美化模块（无需管理员权限）
+  notes:
+    - 在全新的 Windows PowerShell 5.1 中首次使用时，可能会提示安装 NuGet 提供程序（需要联网）。
+  related: [Find-Module, Uninstall-Module, Install-PackageProvider, Get-Module]
+
+Find-Module:
+  undocumented: true
+  module: PowerShellGet
+  aliases: []
+  category: 模块与帮助
+  level: safe
+  summary: 在 PowerShell Gallery 在线仓库中搜索可用的第三方模块（只读）。
+  detail: |
+    安装前可以先用它查查看模块作者、最新版本和描述。
+  syntax: Find-Module [[-Name] <string[]>] [-Repository <string>]
+  params:
+    Name: { zh: 搜索关键字或模块名（支持通配符）。, position: 0 }
+    Repository: { zh: 仓库名（默认 PSGallery）。 }
+  examples:
+    - code: Find-Module -Name *Docker*
+      zh: 在 PSGallery 上搜索名字含 Docker 的模块
+  related: [Install-Module, Uninstall-Module]
+
+Uninstall-Module:
+  undocumented: true
+  module: PowerShellGet
+  aliases: []
+  category: 模块与帮助
+  level: modify
+  summary: 卸载通过 Install-Module 安装的第三方 PowerShell 模块。
+  detail: |
+    如果同一个模块装了多个旧版本，可加 -AllVersions 一并清理。
+  syntax: Uninstall-Module [-Name] <string[]> [-AllVersions] [-Force]
+  params:
+    Name: { zh: 要卸载的模块名。, position: 0 }
+    AllVersions: { zh: 卸载所有已安装版本。, switch: true }
+    Force: { zh: 强制卸载。, switch: true }
+  examples:
+    - code: Uninstall-Module -Name Terminal-Icons -AllVersions
+      zh: 卸载 Terminal-Icons 模块的所有版本
+  related: [Install-Module, Get-Module]
+
+Install-PackageProvider:
+  undocumented: true
+  module: PackageManagement
+  aliases: []
+  category: 模块与帮助
+  level: modify
+  summary: 安装包管理提供程序（在 5.1 中最常见的是安装 NuGet 以便从 PSGallery 拉取模块）。
+  detail: |
+    AI 给的模块安装脚本开头常会带一句 Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force，就是为了防止交互提示卡住。
+  syntax: Install-PackageProvider [-Name] <string[]> [-MinimumVersion <string>] [-Force] [-Scope <string>]
+  params:
+    Name: { zh: 提供程序名称（最常见 NuGet）。, position: 0 }
+    MinimumVersion: { zh: 最低版本要求。 }
+    Force: { zh: 自动确认安装，不弹窗提示。, switch: true }
+    Scope: { zh: 安装范围：CurrentUser 或 AllUsers。 }
+  examples:
+    - code: Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force
+      zh: 静默为当前用户安装 NuGet 提供程序（常见前置步骤）
+  related: [Install-Module, Find-Module]
